@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { Download } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
-import { getMultiplicateurBrut, GrilleRow } from "../../../lib/hooks/useGrilleCommission";
+import { getTauxBrutProf, GrilleRow } from "../../../lib/hooks/useGrilleCommission";
 
 const MOIS_LABELS = ["Jan","Fév","Mar","Avr","Mai","Jun","Jul","Aoû","Sep","Oct","Nov","Déc"];
 
@@ -65,7 +65,7 @@ export function AdminCompta() {
           .order("mois", { ascending: false }),
         supabase
           .from("grille_commission")
-          .select("tarif_palier, taux_plusvalue, multiplicateur_brut")
+          .select("tarif_palier, taux_brut_prof")
           .order("tarif_palier"),
       ]);
       setRecaps(recapsData ?? []);
@@ -91,7 +91,7 @@ export function AdminCompta() {
       let ca = 0, virement = 0, nb_cours = 0;
       for (const c of (r.cours ?? [])) {
         const tarif = c.eleves?.tarif_heure ?? 0;
-        const multi = getMultiplicateurBrut(grille, tarif);
+        const multi = getTauxBrutProf(grille, tarif);
         const heures = c.duree_heures ?? 0;
         ca += c.montant ?? 0;
         virement += tarif * multi * heures;

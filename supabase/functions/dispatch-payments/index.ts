@@ -157,14 +157,13 @@ async function createTransfer(accessToken: string, params: {
 
 interface GrilleRow {
   tarif_palier: number;
-  multiplicateur_brut: number;
+  taux_brut_prof: number;
 }
 
-function getMultiplicateurBrut(grille: GrilleRow[], tarifHeure: number): number {
+function getTauxBrutProf(grille: GrilleRow[], tarifHeure: number): number {
   const sorted = [...grille].sort((a, b) => b.tarif_palier - a.tarif_palier);
   const match = sorted.find((g) => g.tarif_palier <= tarifHeure);
-  // Fallback : multiplicateur 1.25 net → brut si aucun palier trouvé
-  return match?.multiplicateur_brut ?? 1.5272;
+  return match?.taux_brut_prof ?? 1.0;
 }
 
 interface RecapRow {
@@ -173,7 +172,7 @@ interface RecapRow {
   mois: number;
   annee: number;
   profiles: { prenom: string; nom: string; iban: string | null };
-  cours: { montant: number; multiplicateur_brut: number | null; eleves: { tarif_heure: number } | null }[];
+  cours: { montant: number; taux_brut_prof: number | null; eleves: { tarif_heure: number } | null }[];
 }
 
 async function dispatchPaymentsToTutors(profIdFilter?: string): Promise<{
@@ -183,10 +182,10 @@ async function dispatchPaymentsToTutors(profIdFilter?: string): Promise<{
   // Renouvelle le token une fois pour tous les virements du batch
   const accessToken = await getValidAccessToken();
 
-  // Charge la grille de commission (fallback si cours.multiplicateur_brut est null)
+  // Charge la grille de commission (fallback si cours.taux_brut_prof est null)
   const { data: grille, error: grilleError } = await supabase
     .from("grille_commission")
-    .select("tarif_palier, multiplicateur_brut");
+    .select("tarif_palier, taux_brut_prof");
   if (grilleError) throw new Error(`Supabase fetch grille_commission: ${grilleError.message}`);
 
   let query = supabase
@@ -194,7 +193,7 @@ async function dispatchPaymentsToTutors(profIdFilter?: string): Promise<{
     .select(`
       id, prof_id, mois, annee,
       profiles!inner ( prenom, nom, iban ),
-      cours ( montant, multiplicateur_brut, eleves ( tarif_heure ) )
+      cours ( montant, taux_brut_prof, eleves ( tarif_heure ) )
     `)
     .eq("statut", "valide");
 
@@ -223,12 +222,12 @@ async function dispatchPaymentsToTutors(profIdFilter?: string): Promise<{
       continue;
     }
 
-    // Utilise le multiplicateur figé sur le cours ; fallback grille si null
+    // Utilise le taux brut figé sur le cours ; fallback grille si null
     let virementRecap = 0;
     for (const cours of recap.cours ?? []) {
-      const multi = cours.multiplicateur_brut != null
-        ? Number(cours.multiplicateur_brut)
-        : getMultiplicateurBrut(grille as GrilleRow[], Number(cours.eleves?.tarif_heure ?? 0));
+      const multi = cours.taux_brut_prof != null
+        ? Number(cours.taux_brut_prof)
+        : getTauxBrutProf(grille as GrilleRow[], Number(cours.eleves?.tarif_heure ?? 0));
       virementRecap += Number(cours.montant) * multi;
     }
 
@@ -254,7 +253,7 @@ async function dispatchPaymentsToTutors(profIdFilter?: string): Promise<{
   const errors: { prof_id: string; error: string }[] = [];
 
   for (const [profId, { recapIds, totalVirement, iban, nom, moisAnnee }] of byProf) {
-    const montantNet = Math.round(totalVirement * 100) / 100;
+    const montantBrut = Math.round(totalVirement * 100) / 100;
     const idempotencyKey = crypto.randomUUID();
 
     try {
@@ -262,7 +261,7 @@ async function dispatchPaymentsToTutors(profIdFilter?: string): Promise<{
         .from("qonto_bulk_transfers")
         .insert({
           prof_id: profId,
-          montant: montantNet,
+          montant: montantBrut,
           iban,
           statut: "pending",
           idempotency_key: idempotencyKey,
@@ -278,7 +277,7 @@ async function dispatchPaymentsToTutors(profIdFilter?: string): Promise<{
         proofToken,
         iban,
         name: nom,
-        amount: montantNet,
+        amount: montantBrut,
         reference: `Colibri ${moisAnnee}`,
         idempotencyKey,
       });
@@ -294,7 +293,7 @@ async function dispatchPaymentsToTutors(profIdFilter?: string): Promise<{
         .in("id", recapIds);
 
       successes.push(profId);
-      console.log(`✓ ${nom} → ${montantNet}€ (${qontoTransferId})`);
+      console.log(`✓ ${nom} → ${montantBrut}€ (${qontoTransferId})`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       errors.push({ prof_id: profId, error: msg });

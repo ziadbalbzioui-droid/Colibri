@@ -174,8 +174,8 @@ export function Factures() {
         <div style={{ background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 14, padding: "16px 20px", marginBottom: 28, display: "flex", gap: 14, alignItems: "flex-start" }}>
           <Info style={{ width: 18, height: 18, color: "#2563EB", flexShrink: 0, marginTop: 1 }} />
           <p style={{ fontSize: 13, color: "#1E40AF", lineHeight: 1.65, margin: 0 }}>
-            <strong>Pourquoi Colibri vous vire plus que vos récaps ?</strong><br />
-            Les gains promis et affichés avec leurs pourcentages correspondent aux gains que vous touchez <strong>après cotisations et impôts</strong>. C'est pour cette raison que Colibri vous vire plus que ce qui est affiché dans vos récaps du mois — ainsi, après avoir payé vos cotisations et vos impôts, il vous restera exactement le montant promis.
+            <strong>Le montant viré correspond exactement à votre brut.</strong><br />
+            Le virement que vous recevez est égal au montant brut affiché dans vos récaps. C'est à vous de déclarer et régler vos cotisations sociales et impôts depuis ce montant brut.
           </p>
         </div>
 

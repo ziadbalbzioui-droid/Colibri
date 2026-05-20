@@ -175,7 +175,6 @@ export interface Facture {
   date_emission: string;
   statut: FactureStatut;
   montant_brut: number;
-  montant_net: number;
   created_at: string;
 }
 

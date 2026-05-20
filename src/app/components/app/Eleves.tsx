@@ -4,7 +4,7 @@ import { useEleves } from "../../../lib/hooks/useEleves";
 import type { EleveRow } from "../../../lib/hooks/useEleves";
 import { useCours } from "../../../lib/hooks/useCours";
 import type { CoursRow } from "../../../lib/hooks/useCours";
-import { useGrilleCommission, getTauxPlusvalue } from "../../../lib/hooks/useGrilleCommission";
+import { useGrilleCommission, getTauxBrutProf } from "../../../lib/hooks/useGrilleCommission";
 import { useAuth } from "../../../lib/auth";
 import { LoadingGuard } from "../layout/LoadingGuard";
 import { supabase } from "../../../lib/supabase";
@@ -98,14 +98,16 @@ export function Eleves() {
 
   const selectedEleve = eleves.find((e: EleveRow) => e.id === selectedId) ?? null;
 
-  const selectedEleveNet = useMemo(() => {
+  const selectedEleveBrut = useMemo(() => {
     if (!selectedId) return 0;
     return cours
       .filter((c: CoursRow) => c.eleve_id === selectedId)
       .reduce((s: number, c: CoursRow) => {
-        return s + Math.round(c.montant * (1 + (c.taux_plusvalue ?? 0)));
+        const stored = c.taux_brut_prof ?? 0;
+        const taux = stored > 1 ? stored : getTauxBrutProf(grille, c.duree_heures > 0 ? c.montant / c.duree_heures : 0);
+        return s + Math.round(c.montant * taux);
       }, 0);
-  }, [cours, selectedId]);
+  }, [cours, selectedId, grille]);
 
   async function handleAdd() {
     if (!form.nom || form.matieres.length === 0) return;
@@ -149,7 +151,7 @@ export function Eleves() {
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
-                {["Nom", "Niveau", "Matière", "Tarif Famille /h", "Pour toi /h", "Statut", "Dernier cours", ""].map((h) => (
+                {["Nom", "Niveau", "Matière", "Tarif Famille /h", "Brut /h", "Statut", "Dernier cours", ""].map((h) => (
                   <th key={h} style={{ textAlign: "left", padding: "10px 16px", fontSize: 12, fontWeight: 600, color: "#64748B", background: "#F8FAFC" }}>{h}</th>
                 ))}
               </tr>
@@ -169,10 +171,10 @@ export function Eleves() {
                     <td style={{ padding: "12px 16px", borderTop: "1px solid #F1F5F9", fontSize: 13, fontWeight: 600, color: "#0F172A" }}>{e.tarif_heure} €</td>
                     <td style={{ padding: "12px 16px", borderTop: "1px solid #F1F5F9", fontSize: 12 }}>
                       {(() => {
-                        const taux = getTauxPlusvalue(grille, e.tarif_heure);
-                        const netH = Math.round(e.tarif_heure * (1 + taux));
-                        return taux > 0
-                          ? <span><span style={{ color: "#16A34A", fontWeight: 600 }}>{netH} €</span><span style={{ color: "#6366F1", marginLeft: 4 }}>(+{Math.round(taux * 100)}%)</span></span>
+                        const taux = getTauxBrutProf(grille, e.tarif_heure);
+                        const brutH = Math.round(e.tarif_heure * taux);
+                        return taux > 1
+                          ? <span style={{ color: "#16A34A", fontWeight: 600 }}>{brutH} €</span>
                           : <span style={{ color: "#94A3B8" }}>—</span>;
                       })()}
                     </td>
@@ -209,11 +211,8 @@ export function Eleves() {
                     <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 28, marginTop: 6, color: "#0F172A" }}>{selectedEleve.total_heures ?? 0}h</div>
                   </div>
                   <div style={{ background: "#F1F5F9", borderRadius: 12, padding: 16 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                      <div style={S.eyebrow}>Total gagné</div>
-                      <span style={{ fontSize: 9, color: "#94A3B8", fontWeight: 500, letterSpacing: ".02em" }}>après impôts et cotisations</span>
-                    </div>
-                    <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 28, marginTop: 6, color: "#0F172A" }}>{selectedEleveNet.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €</div>
+                    <div style={S.eyebrow}>Total gagné (brut)</div>
+                    <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 28, marginTop: 6, color: "#0F172A" }}>{selectedEleveBrut.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €</div>
                   </div>
                 </div>
 
@@ -317,13 +316,13 @@ export function Eleves() {
                       {niveaux.map((n) => <option key={n}>{n}</option>)}
                     </select>
                   </div>
-                  <div><label style={S.label}>Tarif / heure — net parent (€)</label>
+                  <div><label style={S.label}>Tarif / heure (€)</label>
                     <input type="number" style={S.input} value={form.tarif_heure} onChange={(e) => setForm({ ...form, tarif_heure: Number(e.target.value) })} />
                     {form.tarif_heure > 0 && (() => {
-                      const taux = getTauxPlusvalue(grille, form.tarif_heure);
-                      const netH = Math.round(form.tarif_heure * (1 + taux));
-                      return taux > 0
-                        ? <p style={{ fontSize: 11, color: "#6366F1", marginTop: 5 }}>vous toucherez +{Math.round(taux * 100)}% soit {netH}€/h (après impôts et cotisations sociales)</p>
+                      const taux = getTauxBrutProf(grille, form.tarif_heure);
+                      const brutH = Math.round(form.tarif_heure * taux);
+                      return taux > 1
+                        ? <p style={{ fontSize: 11, color: "#6366F1", marginTop: 5 }}>vous toucherez {brutH}€/h (brut)</p>
                         : null;
                     })()}
                   </div>

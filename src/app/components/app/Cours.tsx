@@ -4,7 +4,7 @@ import { useCours } from "../../../lib/hooks/useCours";
 import { useEleves } from "../../../lib/hooks/useEleves";
 import { useAuth } from "../../../lib/auth";
 import { useRecapMensuel } from "../../../lib/hooks/useRecapMensuel";
-import { useGrilleCommission, getTauxPlusvalue, getMultiplicateurBrut } from "../../../lib/hooks/useGrilleCommission";
+import { useGrilleCommission, getTauxBrutProf } from "../../../lib/hooks/useGrilleCommission";
 import type { CoursRow } from "../../../lib/hooks/useCours";
 import type { RecapStatut } from "../../../lib/database.types";
 import { LoadingGuard } from "../layout/LoadingGuard";
@@ -56,7 +56,7 @@ export function Cours() {
   const { cours, loading, error, reload, addCours } = useCours();
   const { eleves } = useEleves();
   const { recaps, validerMois } = useRecapMensuel();
-  const { grille } = useGrilleCommission();
+  const { grille, loading: grilleLoading } = useGrilleCommission();
   const hasSiret = !!profile?.siret;
   const hasIban = !!profile?.iban;
 
@@ -85,7 +85,8 @@ export function Cours() {
       const [y, m] = c.date.split("-");
       const key = `${MOIS[Number(m) - 1]} ${y}`;
       if (!map[key]) map[key] = { total: 0, nbCours: 0, moisNum: Number(m), anneeNum: Number(y), coursList: [] };
-      map[key].total += c.montant * (1 + (c.taux_plusvalue ?? 0));
+      const s = c.taux_brut_prof ?? 0;
+      map[key].total += c.montant * (s > 1 ? s : getTauxBrutProf(grille, c.duree_heures > 0 ? c.montant / c.duree_heures : 0));
       map[key].nbCours += 1;
       map[key].coursList.push(c);
     });
@@ -94,7 +95,7 @@ export function Cours() {
       const recapStatut: RecapStatut = recap?.statut ?? "en_cours";
       return { mois, ...v, recapStatut, recapId: recap?.id ?? null };
     }).sort((a, b) => a.anneeNum !== b.anneeNum ? b.anneeNum - a.anneeNum : b.moisNum - a.moisNum);
-  }, [cours, recaps]);
+  }, [cours, recaps, grille]);
 
   const monthlySummary = allMonthlySummary.slice(0, 3);
   const olderMonths = allMonthlySummary.slice(3);
@@ -150,7 +151,7 @@ export function Cours() {
     try {
       const heures = form.duree_minutes / 60;
       const dureeLabel = formatDuree(form.duree_minutes);
-      await addCours({ eleve_id: form.eleve_id, eleve_nom: form.eleve_nom, matiere: form.matiere, date: form.date, duree: dureeLabel, duree_heures: heures, montant: form.tarif_heure * heures, statut: "déclaré", multiplicateur_brut: getMultiplicateurBrut(grille, form.tarif_heure), taux_plusvalue: getTauxPlusvalue(grille, form.tarif_heure) });
+      await addCours({ eleve_id: form.eleve_id, eleve_nom: form.eleve_nom, matiere: form.matiere, date: form.date, duree: dureeLabel, duree_heures: heures, montant: form.tarif_heure * heures, statut: "déclaré", taux_brut_prof: getTauxBrutProf(grille, form.tarif_heure) });
       setAddSuccess(true);
     } catch (err) {
       setAddError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement");
@@ -270,8 +271,8 @@ export function Cours() {
               <p style={{ fontSize: 12, color: "#64748B", marginBottom: 10 }}>Cours du {formatDate(selectedDay)}</p>
               {selectedCoursItems.map((c: CoursRow) => {
                 const tarifH = c.duree_heures > 0 ? c.montant / c.duree_heures : 0;
-                const taux = c.taux_plusvalue ?? 0;
-                const netProf = Math.round(c.montant * (1 + taux));
+                const sc = c.taux_brut_prof ?? 0;
+                const brutProf = Math.round(c.montant * (sc > 1 ? sc : getTauxBrutProf(grille, tarifH)));
                 return (
                   <div key={c.id} style={{ padding: "10px 14px", background: "#F1F5F9", borderRadius: 10, marginBottom: 6 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
@@ -280,7 +281,7 @@ export function Cours() {
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <span style={{ fontSize: 11, color: "#64748B" }}>{Math.round(tarifH)}€/h · {c.montant}€ famille</span>
-                      <span style={{ fontSize: 11 }}><span style={{ color: "#6366F1" }}>+{Math.round(taux * 100)}%</span><span style={{ color: "#16A34A" }}> → {netProf}€ pour vous, après impôts et cotisations</span></span>
+                      <span style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous (brut)</span>
                     </div>
                   </div>
                 );
@@ -309,8 +310,8 @@ export function Cours() {
                   <tbody>
                     {items.map((c: CoursRow) => {
                       const tarifH = c.duree_heures > 0 ? c.montant / c.duree_heures : 0;
-                      const taux = c.taux_plusvalue ?? 0;
-                      const netProf = Math.round(c.montant * (1 + taux));
+                      const sc2 = c.taux_brut_prof ?? 0;
+                      const brutProf = Math.round(c.montant * (sc2 > 1 ? sc2 : getTauxBrutProf(grille, tarifH)));
                       return (
                         <tr key={c.id}>
                           <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, color: "#64748B" }}>{formatDate(c.date)}</td>
@@ -318,7 +319,7 @@ export function Cours() {
                           <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, color: "#64748B" }}>{c.duree}</td>
                           <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 12, color: "#94A3B8" }}>{Math.round(tarifH)}€/h</td>
                           <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, color: "#64748B" }}>{c.montant}€ famille</td>
-                          <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, fontWeight: 600 }}><span style={{ color: "#6366F1" }}>+{Math.round(taux * 100)}%</span><span style={{ color: "#16A34A" }}> → {netProf}€ pour vous</span></td>
+                          <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, fontWeight: 600, color: "#16A34A" }}>{brutProf}€ pour vous (brut)</td>
                         </tr>
                       );
                     })}
@@ -374,14 +375,15 @@ export function Cours() {
                       <span style={{ fontWeight: 600, fontSize: 13, color: "#0F172A" }}>{nom}</span>
                       <span style={{ fontSize: 13, color: "#64748B" }}>
                         {items.reduce((s, c) => s + c.duree_heures, 0)}h · {items.reduce((s, c) => s + c.montant, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ famille · {items.reduce((s, c) => {
-                          return s + Math.round(c.montant * (1 + (c.taux_plusvalue ?? 0)));
-                        }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ pour vous, après impôts et cotisations
+                          const sc3 = c.taux_brut_prof ?? 0;
+                          return s + Math.round(c.montant * (sc3 > 1 ? sc3 : getTauxBrutProf(grille, c.duree_heures > 0 ? c.montant / c.duree_heures : 0)));
+                        }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ pour vous (brut)
                       </span>
                     </div>
                     {items.map((c) => {
                       const tarifH = c.duree_heures > 0 ? c.montant / c.duree_heures : 0;
-                      const taux = c.taux_plusvalue ?? 0;
-                      const netProf = Math.round(c.montant * (1 + taux));
+                      const sc4 = c.taux_brut_prof ?? 0;
+                      const brutProf = Math.round(c.montant * (sc4 > 1 ? sc4 : getTauxBrutProf(grille, tarifH)));
                       return (
                         <div key={c.id} style={{ padding: "8px 12px", background: "#F1F5F9", borderRadius: 10, marginBottom: 4 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
@@ -390,7 +392,7 @@ export function Cours() {
                           </div>
                           <div style={{ display: "flex", justifyContent: "space-between" }}>
                             <span style={{ fontSize: 11, color: "#94A3B8" }}>{Math.round(tarifH)}€/h</span>
-                            <span style={{ fontSize: 11, color: "#16A34A" }}>{netProf}€ pour vous, après impôts et cotisations</span>
+                            <span style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous (brut)</span>
                           </div>
                         </div>
                       );
@@ -404,9 +406,10 @@ export function Cours() {
                   <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>{recapModal.coursList.reduce((s, c) => s + c.montant, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ fontWeight: 700, color: "#0F172A" }}>Pour vous, après impôts et cotisations</span>
+                  <span style={{ fontWeight: 700, color: "#0F172A" }}>Pour vous (brut)</span>
                   <span style={{ fontWeight: 700, color: "#16A34A" }}>{recapModal.coursList.reduce((s, c) => {
-                    return s + Math.round(c.montant * (1 + (c.taux_plusvalue ?? 0)));
+                    const sc5 = c.taux_brut_prof ?? 0;
+                    return s + Math.round(c.montant * (sc5 > 1 ? sc5 : getTauxBrutProf(grille, c.duree_heures > 0 ? c.montant / c.duree_heures : 0)));
                   }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €</span>
                 </div>
               </div>
@@ -521,8 +524,8 @@ export function Cours() {
                 {(() => {
                   const heures = form.duree_minutes / 60;
                   const montantFamille = form.tarif_heure * heures;
-                  const taux = getTauxPlusvalue(grille, form.tarif_heure);
-                  const netProf = Math.round(montantFamille * (1 + taux));
+                  const taux = getTauxBrutProf(grille, form.tarif_heure);
+                  const brutProf = Math.round(montantFamille * taux);
                   return (
                     <div style={{ background: "#EFF6FF", borderRadius: 10, padding: "12px 14px" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#1E3A8A", marginBottom: 6 }}>
@@ -530,8 +533,8 @@ export function Cours() {
                         <span style={{ fontWeight: 700 }}>{montantFamille.toFixed(2)} €</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                        <span style={{ color: "#059669" }}>Pour vous (+{Math.round(taux * 100)}%, après impôts et cotisations)</span>
-                        <span style={{ fontWeight: 700, color: "#059669" }}>{netProf} €</span>
+                        <span style={{ color: "#059669" }}>Pour vous (brut)</span>
+                        <span style={{ fontWeight: 700, color: "#059669" }}>{brutProf} €</span>
                       </div>
                     </div>
                   );

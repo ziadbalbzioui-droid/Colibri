@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
+import { ResponsiveSankey } from "@nivo/sankey";
 import { useNavigate, Link } from "react-router";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
-import { useGrilleCommission, getTauxPlusvalue } from "../../../lib/hooks/useGrilleCommission";
+import { useGrilleCommission, getTauxBrutProf, type GrilleRow } from "../../../lib/hooks/useGrilleCommission";
 import { 
   Calculator, 
   TrendingUp, 
@@ -15,6 +16,267 @@ import {
   Trash2,
   Info
 } from "lucide-react";
+
+const fmt2 = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const COL_AVANT: Record<string, string> = { pav: "#E2E8F0", nav: "#94A3B8" };
+const COL_AVANT_DARK: Record<string, string> = { pav: "#475569", nav: "#1E293B" };
+const COL_AVEC: Record<string, string> = {
+  parents: "#BAE6FD", urssaf: "#BAE6FD",
+  pool: "#7DD3FC",
+  colibri: "#E2E8F0", brut: "#38BDF8",
+  cotis: "#CBD5E1", apcot: "#38BDF8",
+  impots: "#CBD5E1", net: "#0EA5E9",
+};
+const COL_AVEC_DARK: Record<string, string> = {
+  parents: "#0369A1", urssaf: "#0369A1",
+  colibri: "#64748B", brut: "#0284C7",
+  net: "#075985",
+};
+
+function Dot({ color }: { color: string }) {
+  return <span className="w-2 h-2 rounded-full shrink-0 inline-block" style={{ background: color }} />;
+}
+
+function NetSimulator({ grille }: { grille: GrilleRow[] }) {
+  const [prix, setPrix] = useState(30);
+  const [prixRaw, setPrixRaw] = useState("30");
+  const [tranche, setTranche] = useState<"VLF" | "11" | "30" | "41">("VLF");
+  const [showInfo, setShowInfo] = useState(false);
+
+  const ACRE = 0.106;
+  const tauxBrut = getTauxBrutProf(grille, prix);
+  const brut = prix * tauxBrut;
+  const margeColibri = 2 * prix - brut;
+  const cotisations = brut * ACRE;
+  const aprèsCot = brut - cotisations;
+  const ir = tranche === "VLF" ? brut * 0.022 : aprèsCot * 0.66 * (parseInt(tranche) / 100);
+  const net = aprèsCot - ir;
+
+  const trancheOptions: { label: string; value: "VLF" | "11" | "30" | "41" }[] = [
+    { label: "VLF 2,2 %", value: "VLF" },
+    { label: "TMI 11 %",  value: "11" },
+    { label: "TMI 30 %",  value: "30" },
+    { label: "TMI 41 %",  value: "41" },
+  ];
+  const irLabel = tranche === "VLF" ? "VLF 2,2 %" : `TMI ${tranche} %`;
+  const s = (v: number) => Math.max(0.1, v);
+  const fmtS = (n: number) => Math.round(n).toLocaleString("fr-FR");
+
+  const dataAvant = useMemo(() => ({
+    nodes: [{ id: "pav" }, { id: "nav" }],
+    links: [{ source: "pav", target: "nav", value: s(prix) }],
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [prix]);
+
+  const dataAvec = useMemo(() => ({
+    nodes: [
+      { id: "parents" }, { id: "urssaf" },
+      { id: "pool" },
+      { id: "colibri" }, { id: "brut" },
+      { id: "cotis" },   { id: "apcot" },
+      { id: "impots" },  { id: "net" },
+    ],
+    links: [
+      { source: "parents", target: "pool",    value: s(prix) },
+      { source: "urssaf",  target: "pool",    value: s(prix) },
+      { source: "pool",    target: "colibri", value: s(margeColibri) },
+      { source: "pool",    target: "brut",    value: s(brut) },
+      { source: "brut",    target: "cotis",   value: s(cotisations) },
+      { source: "brut",    target: "apcot",   value: s(aprèsCot) },
+      { source: "apcot",   target: "impots",  value: s(ir) },
+      { source: "apcot",   target: "net",     value: s(net) },
+    ],
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [prix, brut, margeColibri, cotisations, aprèsCot, ir, net]);
+
+  // ── Custom SVG label layers ───────────────────────────────────────────────
+  const labelsAvant = ({ nodes }: any) => (
+    <>
+      {nodes.map((node: any) => {
+        const lbl = node.id === "pav" ? `Parents · ${fmtS(prix)} €`
+                  : node.id === "nav" ? `Net prof · ${fmtS(prix)} €`
+                  : null;
+        if (!lbl) return null;
+        return (
+          <text key={node.id}
+            x={node.x + node.width / 2} y={node.y + node.height / 2}
+            textAnchor="middle" dominantBaseline="middle"
+            style={{ fontSize: 11, fill: COL_AVANT_DARK[node.id] ?? "#1e293b", fontWeight: 700, pointerEvents: "none" }}>
+            {lbl}
+          </text>
+        );
+      })}
+    </>
+  );
+
+  const insideLabels: Record<string, string> = {
+    parents: `Parents · ${fmtS(prix)} €`,
+    urssaf:  `URSSAF · ${fmtS(prix)} €`,
+    colibri: "Colibri",
+    brut:    `Brut · ${fmtS(brut)} €`,
+    net:     `Net · ${fmtS(net)} €`,
+  };
+  const leftLabels: Record<string, string> = {
+    cotis:  `Cotisations − ${fmtS(cotisations)} €`,
+    impots: `${irLabel} − ${fmtS(ir)} €`,
+  };
+  const leftLabelColor: Record<string, string> = { cotis: "#64748B", impots: "#64748B" };
+
+  const labelsAvec = ({ nodes }: any) => (
+    <>
+      {nodes.map((node: any) => {
+        const lbl = insideLabels[node.id];
+        const llbl = leftLabels[node.id];
+        if (lbl) return (
+          <text key={node.id}
+            x={node.x + node.width / 2} y={node.y + node.height / 2}
+            textAnchor="middle" dominantBaseline="middle"
+            style={{ fontSize: 10, fill: COL_AVEC_DARK[node.id] ?? "#1e293b", fontWeight: 700, pointerEvents: "none" }}>
+            {lbl}
+          </text>
+        );
+        if (llbl) return (
+          <text key={node.id}
+            x={node.x - 8} y={node.y + node.height / 2}
+            textAnchor="end" dominantBaseline="middle"
+            style={{ fontSize: 10, fill: leftLabelColor[node.id] ?? "#64748B", fontWeight: 600, pointerEvents: "none" }}>
+            {llbl}
+          </text>
+        );
+        return null;
+      })}
+    </>
+  );
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const commonProps = {
+    layout: "vertical" as const,
+    align: "start" as const,
+    sort: "input" as const,
+    nodeOpacity: 1,
+    nodeThickness: 22,
+    nodeSpacing: 10,
+    nodeBorderWidth: 0,
+    nodeBorderRadius: 6,
+    linkOpacity: 0.42,
+    linkBlendMode: "normal" as const,
+    enableLinkGradient: true,
+    enableLabels: false,
+    isInteractive: false,
+    animate: true,
+    motionConfig: "gentle" as const,
+  };
+
+  return (
+    <section className="px-6 pb-16 max-w-6xl mx-auto">
+      <div className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
+
+        {/* Header */}
+        <div className="px-8 py-5 border-b border-slate-100 flex items-center gap-4">
+          <div className="w-10 h-10 rounded-2xl bg-indigo-50 flex items-center justify-center shrink-0">
+            <PiggyBank className="w-5 h-5 text-indigo-500" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Simulateur de revenus nets</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Estimez ce que vous touchez vraiment, après cotisations et impôts</p>
+          </div>
+        </div>
+
+        <div className="p-8">
+
+          {/* Diagrams */}
+          <div className="grid grid-cols-[5fr_8fr] gap-8 items-start">
+
+            {/* SANS COLIBRI + controls */}
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-slate-400 text-center mb-3">Sans Colibri</p>
+              <div style={{ height: 170 }}>
+                <ResponsiveSankey
+                  {...commonProps}
+                  data={dataAvant}
+                  margin={{ top: 6, right: 6, bottom: 6, left: 6 }}
+                  colors={(node: any) => COL_AVANT[node.id] ?? "#E2E8F0"}
+                  layers={["links", "nodes", labelsAvant as any]}
+                />
+              </div>
+
+              {/* Controls */}
+              <div className="flex flex-col gap-3 mt-5 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.12em] shrink-0">Tarif</span>
+                  <div className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-white border-2 border-slate-900 focus-within:border-blue-500 transition-colors">
+                    <input
+                      type="number"
+                      value={prixRaw}
+                      onChange={(e) => {
+                        setPrixRaw(e.target.value);
+                        const n = parseInt(e.target.value);
+                        if (!isNaN(n) && n >= 10 && n <= 100) setPrix(n);
+                      }}
+                      className="w-12 text-base font-bold bg-transparent outline-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900"
+                      style={{ MozAppearance: "textfield" } as React.CSSProperties}
+                    />
+                    <span className="text-sm font-semibold text-slate-500">€/h</span>
+                  </div>
+                  <span className="text-xs text-slate-400">10 – 100 €</span>
+                </div>
+
+                <div className="border-t border-slate-200" />
+
+                <div className="flex flex-col gap-2">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.12em]">Imposition</span>
+                  <div className="flex flex-wrap gap-1.5 items-center">
+                    {trancheOptions.map(({ label, value }) => (
+                      <button key={value}
+                        onClick={() => setTranche(value)}
+                        className={`h-8 px-3 rounded-lg text-xs font-semibold transition-all ${tranche === value ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"}`}>
+                        {label}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => setShowInfo(!showInfo)}
+                      className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-all ${showInfo ? "bg-blue-50 border-blue-200 text-blue-500" : "bg-white border-slate-200 text-slate-400 hover:border-slate-300 hover:text-slate-600"}`}>
+                      <Info className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {showInfo && (
+                    <div className="mt-1 bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs leading-relaxed">
+                      <p className="font-bold text-blue-700 mb-2">Comment choisir sa tranche ?</p>
+                      <div className="space-y-1.5 text-slate-600">
+                        <p><span className="font-semibold text-slate-800">Encore rattaché·e au foyer fiscal ?</span> Prenez la TMI de vos parents.</p>
+                        <p><span className="font-semibold text-slate-800">VLF 2,2 % :</span> taux fixe sur le CA brut, simple. Idéal pour démarrer (revenus N−2 &lt; ~28 000 €).</p>
+                        <p><span className="font-semibold text-slate-800">TMI personnelle :</span> si vous faites votre propre déclaration.</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+              </div>
+            </div>
+
+            {/* AVEC COLIBRI */}
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-sky-600 mb-3" style={{ paddingLeft: 124, textAlign: "center" }}>Avec Colibri</p>
+              <div style={{ height: 530 }}>
+                <ResponsiveSankey
+                  {...commonProps}
+                  data={dataAvec}
+                  margin={{ top: 6, right: 6, bottom: 6, left: 130 }}
+                  colors={(node: any) => COL_AVEC[node.id] ?? "#E2E8F0"}
+                  layers={["links", "nodes", labelsAvec as any]}
+                />
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 // Types pour le simulateur multi-élèves
 type Eleve = {
@@ -31,12 +293,10 @@ export function Tarifs() {
   const graphData = useMemo(() =>
     [...grille]
       .sort((a, b) => a.tarif_palier - b.tarif_palier)
-      .map(g => ({ taux: g.tarif_palier, bonus: Math.round(g.taux_plusvalue * 100) })),
+      .map(g => ({ taux: g.tarif_palier, bonus: Math.round((g.taux_brut_prof - 1) * 100) })),
     [grille]
   );
   const maxBonus = graphData.length > 0 ? Math.max(...graphData.map(d => d.bonus)) : 40;
-  const minTaux = graphData.length > 0 ? graphData[0].taux : 15;
-  const maxTaux = graphData.length > 0 ? graphData[graphData.length - 1].taux : 60;
 
   // --- LOGIQUE SIMULATEUR MULTI-ÉLÈVES ---
   const [eleves, setEleves] = useState<Eleve[]>([
@@ -57,11 +317,10 @@ export function Tarifs() {
     }
   };
 
-  // Calculs totaux — taux_plusvalue est déjà net de cotisations
   const totalBlack = eleves.reduce((acc, e) => acc + (e.heures * e.taux), 0);
   const totalColibri = eleves.reduce((acc, e) => {
-    const bonus = getTauxPlusvalue(grille, e.taux);
-    return acc + Math.round(e.heures * e.taux * (1 + bonus));
+    const taux = getTauxBrutProf(grille, e.taux);
+    return acc + Math.round(e.heures * e.taux * taux);
   }, 0);
   const totalHeures = eleves.reduce((acc, e) => acc + e.heures, 0);
 
@@ -217,7 +476,7 @@ export function Tarifs() {
             </div>
             
             <div className="mt-6 text-xs text-slate-500 text-center font-medium border-t border-slate-100 pt-5 px-2 leading-relaxed">
-              L'augmentation affichée correspond au gain <strong className="text-slate-700">APRÈS impôts et cotisations sociales</strong>, soit le montant qui arrivera effectivement dans votre porte-monnaie.
+              L'augmentation affichée correspond au gain <strong className="text-slate-700">BRUT</strong> supplémentaire par rapport au tarif déclaré.
             </div>
           </div>
 
@@ -232,112 +491,86 @@ export function Tarifs() {
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">Ajoutez vos différentes heures de cours pour voir le total.</p>
               </div>
-              <button 
+              <button
                 onClick={addEleve}
-                className="flex items-center gap-1.5 text-sm font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition-colors"
+                className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 bg-white border border-slate-200 px-3 py-1.5 rounded-lg hover:border-slate-300 hover:bg-slate-50 transition-all"
               >
                 <Plus className="w-4 h-4" /> Ajouter
               </button>
             </div>
 
-            <div className="p-8 flex-1 space-y-6">
+            <div className="p-8 flex-1 space-y-2">
               {/* Lignes d'élèves */}
               {eleves.map((eleve, index) => (
-                <div key={eleve.id} className="flex items-end gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                  
-                  <div className="flex-1">
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                      Élève {index + 1} (Heures/mois)
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input 
-                        type="range" min="1" max="40" step="1"
-                        value={eleve.heures}
-                        onChange={(e) => updateEleve(eleve.id, 'heures', parseInt(e.target.value))}
-                        className="flex-1 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                <div key={eleve.id} className="flex items-center gap-4 px-4 py-3 rounded-xl border border-slate-100 bg-white">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider w-14 shrink-0">Élève {index + 1}</span>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold text-slate-400">Heures</span>
+                    <div className="h-9 flex items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-slate-200 focus-within:border-blue-500 transition-colors">
+                      <input
+                        type="number"
+                        value={eleve.heures === 0 ? "" : eleve.heures}
+                        onChange={(e) => { const n = parseInt(e.target.value); updateEleve(eleve.id, 'heures', isNaN(n) ? 0 : n); }}
+                        className="w-10 text-base font-bold bg-transparent outline-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900"
+                        style={{ MozAppearance: "textfield" } as React.CSSProperties}
                       />
-                      <div className="w-20 flex items-center justify-end bg-white border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all overflow-hidden shadow-sm">
-                        <input 
-                          type="number"
-                          value={eleve.heures === 0 ? "" : eleve.heures}
-                          onChange={(e) => updateEleve(eleve.id, 'heures', parseInt(e.target.value) || 0)}
-                          className="w-full text-sm font-bold text-slate-700 text-right outline-none py-1.5 px-1 bg-transparent [&::-webkit-inner-spin-button]:appearance-none"
-                          style={{ MozAppearance: 'textfield' }}
-                        />
-                        <span className="text-sm font-bold text-slate-400 pr-2 select-none">h</span>
-                      </div>
+                      <span className="text-sm font-semibold text-slate-400">h</span>
                     </div>
                   </div>
 
-                  <div className="flex-1">
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                      Prix souhaité (€/h)
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input 
-                        type="range" min={minTaux} max={maxTaux} step="1"
-                        value={eleve.taux}
-                        onChange={(e) => updateEleve(eleve.id, 'taux', parseInt(e.target.value))}
-                        className="flex-1 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold text-slate-400">Prix</span>
+                    <div className="h-9 flex items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-slate-200 focus-within:border-blue-500 transition-colors">
+                      <input
+                        type="number"
+                        value={eleve.taux === 0 ? "" : eleve.taux}
+                        onChange={(e) => { const n = parseInt(e.target.value); updateEleve(eleve.id, 'taux', isNaN(n) ? 0 : n); }}
+                        className="w-10 text-base font-bold bg-transparent outline-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900"
+                        style={{ MozAppearance: "textfield" } as React.CSSProperties}
                       />
-                      <div className="w-20 flex items-center justify-end bg-white border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all overflow-hidden shadow-sm">
-                        <input 
-                          type="number"
-                          value={eleve.taux === 0 ? "" : eleve.taux}
-                          onChange={(e) => updateEleve(eleve.id, 'taux', parseInt(e.target.value) || 0)}
-                          className="w-full text-sm font-bold text-slate-700 text-right outline-none py-1.5 px-1 bg-transparent [&::-webkit-inner-spin-button]:appearance-none"
-                          style={{ MozAppearance: 'textfield' }}
-                        />
-                        <span className="text-sm font-bold text-slate-400 pr-2 select-none">€</span>
-                      </div>
+                      <span className="text-sm font-semibold text-slate-400">€/h</span>
                     </div>
                   </div>
 
                   {eleves.length > 1 && (
-                    <button 
+                    <button
                       onClick={() => removeEleve(eleve.id)}
-                      className="p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors mb-0.5"
+                      className="p-2 text-slate-300 hover:text-red-400 hover:bg-red-50 rounded-lg transition-colors ml-auto"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
               ))}
             </div>
 
-            {/* Total et Comparatif */}
-            <div className="bg-slate-900 p-8 text-white mt-auto relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/20 blur-[80px] rounded-full pointer-events-none"></div>
-              
-              <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-                
-                {/* Marché Noir */}
-                <div className="w-full md:w-auto">
-                  <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                    Marché au Black
-                  </div>
-                  <div className="text-2xl font-bold text-slate-500 line-through decoration-slate-600">
-                    {totalBlack} €
-                  </div>
-                  <div className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                    <Info className="w-3 h-3" /> Zéro cotisation retraite
-                  </div>
+            {/* Résumé comparatif */}
+            <div className="p-8 pt-0">
+              <div className="rounded-2xl bg-slate-50 border border-slate-100 p-6 flex flex-col md:flex-row items-start md:items-center gap-6">
+
+                <div>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Sans Colibri</p>
+                  <p className="text-2xl font-bold text-slate-300 line-through">{totalBlack} €</p>
+                  <p className="text-xs text-slate-400 mt-1 flex items-center gap-1">
+                    <Info className="w-3 h-3" /> Aucune cotisation retraite
+                  </p>
                 </div>
 
-                <ArrowRight className="hidden md:block w-6 h-6 text-slate-600 shrink-0" />
+                <ArrowRight className="hidden md:block w-5 h-5 text-slate-200 shrink-0" />
 
-                {/* Colibri */}
-                <div className="w-full md:w-auto">
-                  <div className="text-xs font-semibold text-blue-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4" /> Avec Colibri (Après Impôts et Cotisations)
-                  </div>
-                  <div className="text-4xl font-extrabold text-white flex items-baseline gap-2">
-                    {totalColibri} € 
-                    <span className="text-sm font-medium text-slate-400">pour {totalHeures}h / mois</span>
-                  </div>
-                  <div className="mt-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300 text-sm font-semibold border border-blue-500/30">
-                    Gain financier : +{totalColibri - totalBlack} € + cotisations retraite
-                  </div>
+                <div>
+                  <p className="text-[11px] font-bold text-blue-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Avec Colibri
+                  </p>
+                  <p className="text-3xl font-extrabold text-slate-900">{totalColibri} €</p>
+                  <p className="text-xs text-slate-400 mt-1">{totalHeures}h · brut avant impôts</p>
+                </div>
+
+                <div className="md:ml-auto px-5 py-4 bg-white border border-slate-200 rounded-xl text-center shrink-0">
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Gain brut</p>
+                  <p className="text-2xl font-extrabold text-blue-600">+{totalColibri - totalBlack} €</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">+ cotisations retraite</p>
                 </div>
 
               </div>
@@ -345,6 +578,8 @@ export function Tarifs() {
 
           </div>
         </section>
+
+        <NetSimulator grille={grille} />
 
       </main>
 

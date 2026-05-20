@@ -17,6 +17,7 @@ type AuthMode = "connexion" | "inscription";
 
 const AUTRE_ETAB = "Autre établissement d'excellence (soumis à validation)";
 
+
 export function Welcome() {
   const [role, setRole] = useState<Role>(null);
   const [mode, setMode] = useState<AuthMode>("connexion");
@@ -476,9 +477,9 @@ export function Welcome() {
                     <div>
                       <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-2">
                         <TrendingUp className="w-5 h-5 text-emerald-400" />
-                        Gagnez jusqu'à 40 % de plus qu'au marché au black.
+                        Gagnez jusqu'à 90 % de plus qu'au marché au black.
                       </h3>
-                      <p className="text-slate-600 text-sm leading-relaxed pl-7">Notre modèle économique repose sur un arbitrage financier conçu pour vous. En facturant vos heures à leur véritable valeur, votre rémunération APRÈS IMPÔTS ET COTISATIONS SOCIALES est jusqu'à 40 % supérieure à celle des cours non déclarés. <Link to="/tarifs" className="text-[#0052D4] hover:underline font-medium">(Consulter notre grille tarifaire)</Link></p>
+                      <p className="text-slate-600 text-sm leading-relaxed pl-7">Notre modèle économique repose sur un arbitrage financier conçu pour vous. En facturant vos heures à leur véritable valeur, votre rémunération <strong>brute</strong> est jusqu'à 90 % supérieure à celle des cours non déclarés. <Link to="/tarifs" className="text-[#0052D4] hover:underline font-medium">(Consulter notre grille tarifaire)</Link></p>
                     </div>
 
                     <div>

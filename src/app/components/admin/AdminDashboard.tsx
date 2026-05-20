@@ -14,7 +14,7 @@ import { AdminGrille } from "./AdminGrille";
 import { AdminCompta } from "./AdminCompta";
 import { ReauthPrompt } from "./ReauthPrompt";
 import { useReauth } from "../../hooks/useReauth";
-import { getMultiplicateurBrut, GrilleRow } from "../../../lib/hooks/useGrilleCommission";
+import { getTauxBrutProf, GrilleRow } from "../../../lib/hooks/useGrilleCommission";
 
 const SUPABASE_URL      = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -23,8 +23,7 @@ interface ProfPaiement {
   prof_id: string; prenom: string; nom: string; iban: string | null;
   recap_ids: string[];
   montant_brut: number;      // ce que le parent a payé
-  montant_net_prof: number;  // ce que le prof touchera après impôts (brut × taux_plusvalue)
-  montant_virement: number;  // ce qu'on vire réellement (montant_net_prof / 0.8264)
+  montant_virement: number;  // ce qu'on vire au prof (brut)
   mois_annees: string[];
 }
 type DispatchState = "idle" | "loading" | "success" | "error";
@@ -641,7 +640,7 @@ function AdminEleves() {
         </button>
       </div>
       <InfoBox title="Gestion des élèves">
-        <p>Chaque élève est rattaché à un seul prof. Le <span className="font-semibold">tarif_heure</span> est le tarif famille — il sert à calculer le montant des cours et le net prof via la grille de commission.</p>
+        <p>Chaque élève est rattaché à un seul prof. Le <span className="font-semibold">tarif_heure</span> est le tarif famille — il sert à calculer le montant des cours et le brut prof via la grille de commission.</p>
         <p className="font-semibold text-amber-700">⚠ Supprimer un élève dissocie ses cours (eleve_id → null) mais ne les supprime pas. Les cours restent dans les récaps associés.</p>
         <p className="font-semibold text-amber-700">⚠ Modifier le tarif/heure ne rétroagit pas sur les cours déjà déclarés — le montant est figé à la déclaration du cours.</p>
         <p>Le statut «en attente» signifie qu'aucun parent n'est encore lié à cet élève via un code d'invitation.</p>
@@ -1012,7 +1011,7 @@ function AdminCours() {
         <p><span className="font-semibold">contesté</span> — un parent a contesté ce cours (voir section Contestations). Le cours est exclu du calcul de paiement tant que la contestation n'est pas résolue.</p>
         <p><span className="font-semibold">payé</span> — cours inclus dans un récap payé. Ne pas modifier sauf correction exceptionnelle.</p>
         <p className="font-semibold text-amber-700">⚠ Modifier le montant d'un cours rattaché à un récap «en_attente_paiement» ou «valide» crée une incohérence entre le récap et les calculs de paiement. Préférer la suppression + recréation.</p>
-        <p className="font-semibold text-amber-700">⚠ Le taux_plusvalue est figé à la création du cours — le modifier ne recalcule pas le net prof automatiquement.</p>
+        <p className="font-semibold text-amber-700">⚠ Le taux_brut_prof est figé à la création du cours — le modifier ne recalcule pas le brut prof automatiquement.</p>
         <p className="font-semibold text-amber-700">⚠ Supprimer le dernier cours d'un élève dans un récap supprime aussi la validation parente de cet élève (affiché dans le confirm).</p>
       </InfoBox>
       <div className="flex items-center gap-2 mb-4 flex-wrap">
@@ -1244,7 +1243,7 @@ function AdminRecaps() {
   async function openRecap(recap: any) {
     setSelected(recap); setCoursLoading(true);
     const { data } = await supabase.from("cours")
-      .select("id, date, eleve_nom, matiere, duree, duree_heures, montant, taux_plusvalue")
+      .select("id, date, eleve_nom, matiere, duree, duree_heures, montant, taux_brut_prof")
       .eq("recap_id", recap.id).order("date", { ascending: true });
     setRecapCours(data ?? []); setCoursLoading(false);
   }
@@ -1438,8 +1437,8 @@ function AdminRecaps() {
     setBulkSelectedR(new Set()); setBulkLoadingR(false);
   }
 
-  const totalNet = (_r: any) => recapCours.reduce((s, c) => {
-    return s + c.montant * (1 + (c.taux_plusvalue ?? 0));
+  const totalBrut = (_r: any) => recapCours.reduce((s, c) => {
+    return s + c.montant * (c.taux_brut_prof ?? 1);
   }, 0);
 
   return (
@@ -1634,14 +1633,14 @@ function AdminRecaps() {
                         <tr>
                           <th className={TH}>date</th><th className={TH}>eleve_nom</th><th className={TH}>matiere</th>
                           <th className={TH}>duree_h</th><th className={TH}>montant famille</th>
-                          <th className={TH}>tarif/h effectif</th><th className={TH}>taux_plusvalue</th><th className={`${TH} text-emerald-600`}>net prof</th>
+                          <th className={TH}>tarif/h effectif</th><th className={TH}>taux_brut_prof</th><th className={`${TH} text-emerald-600`}>brut prof</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {recapCours.map((c) => {
                           const tarifH = c.duree_heures > 0 ? Number(c.montant) / Number(c.duree_heures) : 0;
-                          const taux   = c.taux_plusvalue ?? 0;
-                          const netP   = Number(c.montant) * (1 + taux);
+                          const taux   = c.taux_brut_prof ?? 1;
+                          const brutP  = Number(c.montant) * taux;
                           return (
                             <tr key={c.id}>
                               <td className="px-3 py-2 font-mono text-slate-500">{c.date}</td>
@@ -1650,8 +1649,8 @@ function AdminRecaps() {
                               <td className="px-3 py-2 font-mono text-slate-600">{c.duree_heures}h</td>
                               <td className="px-3 py-2 font-mono font-semibold text-slate-700">{Number(c.montant).toFixed(2)} €</td>
                               <td className="px-3 py-2 font-mono text-slate-500">{tarifH.toFixed(2)} €/h</td>
-                              <td className="px-3 py-2 font-mono text-indigo-600 font-semibold">+{(taux * 100).toFixed(0)}%</td>
-                              <td className="px-3 py-2 font-mono font-bold text-emerald-700">{netP.toFixed(2)} €</td>
+                              <td className="px-3 py-2 font-mono text-indigo-600 font-semibold">{taux.toFixed(4)}</td>
+                              <td className="px-3 py-2 font-mono font-bold text-emerald-700">{brutP.toFixed(2)} €</td>
                             </tr>
                           );
                         })}
@@ -1662,7 +1661,7 @@ function AdminRecaps() {
                           <td className="px-3 py-2 font-mono font-bold text-slate-800">{recapCours.reduce((s, c) => s + Number(c.montant), 0).toFixed(2)} €</td>
                           <td className="px-3 py-2" />
                           <td className="px-3 py-2" />
-                          <td className="px-3 py-2 font-mono font-bold text-emerald-700">{totalNet(selected).toFixed(2)} €</td>
+                          <td className="px-3 py-2 font-mono font-bold text-emerald-700">{totalBrut(selected).toFixed(2)} €</td>
                         </tr>
                       </tfoot>
                     </table>
@@ -2410,9 +2409,9 @@ export function AdminDashboard() {
     setFetching(true);
     const [{ data, error }, { data: grilleData }] = await Promise.all([
       supabase.from("recap_mensuel")
-        .select(`id, prof_id, mois, annee, profiles!inner ( prenom, nom, iban ), cours ( montant, multiplicateur_brut, eleves ( tarif_heure ) )`)
+        .select(`id, prof_id, mois, annee, profiles!inner ( prenom, nom, iban ), cours ( montant, taux_brut_prof, eleves ( tarif_heure ) )`)
         .eq("statut", "valide"),
-      supabase.from("grille_commission").select("tarif_palier, taux_plusvalue, multiplicateur_brut"),
+      supabase.from("grille_commission").select("tarif_palier, taux_brut_prof"),
     ]);
     if (error || !data) { setFetching(false); return; }
     const grille = (grilleData ?? []) as GrilleRow[];
@@ -2423,19 +2422,18 @@ export function AdminDashboard() {
       let virementRecap = 0;
       for (const cours of recap.cours ?? []) {
         const montant = Number(cours.montant);
-        // Utilise le multiplicateur figé sur le cours ; fallback grille si null
-        const multiplicateur = cours.multiplicateur_brut != null
-          ? Number(cours.multiplicateur_brut)
-          : getMultiplicateurBrut(grille, Number(cours.eleves?.tarif_heure ?? 0));
+        // Utilise le taux figé sur le cours ; fallback grille si null
+        const taux = cours.taux_brut_prof != null
+          ? Number(cours.taux_brut_prof)
+          : getTauxBrutProf(grille, Number(cours.eleves?.tarif_heure ?? 0));
         montantRecap += montant;
-        virementRecap += montant * multiplicateur;
+        virementRecap += montant * taux;
       }
       const existing = byProf.get(recap.prof_id);
       if (existing) {
         existing.recap_ids.push(recap.id);
         existing.montant_brut += montantRecap;
         existing.montant_virement += virementRecap;
-        existing.montant_net_prof = Math.round(existing.montant_virement * 0.8264 * 100) / 100;
         existing.mois_annees.push(label);
       } else {
         const montantVirement = Math.round(virementRecap * 100) / 100;
@@ -2443,7 +2441,6 @@ export function AdminDashboard() {
           prof_id: recap.prof_id, prenom: recap.profiles.prenom, nom: recap.profiles.nom,
           iban: recap.profiles.iban ?? null, recap_ids: [recap.id],
           montant_brut: montantRecap,
-          montant_net_prof: Math.round(montantVirement * 0.8264 * 100) / 100,
           montant_virement: montantVirement,
           mois_annees: [label],
         });
@@ -2533,7 +2530,7 @@ export function AdminDashboard() {
           <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
           <div className="text-xs text-amber-800 space-y-0.5">
             <p><span className="font-bold">Outil de production.</span> Toutes les modifications sont immédiates et impactent les profs, parents et calculs de paiement.</p>
-            <p>Règles importantes : <span className="font-semibold">ne jamais passer un récap à «Payé» manuellement</span> sans virement réel confirmé · <span className="font-semibold">supprimer un prof efface aussi tous ses élèves et cours</span> · toute modification de montant sur un cours affecte le net du prof.</p>
+            <p>Règles importantes : <span className="font-semibold">ne jamais passer un récap à «Payé» manuellement</span> sans virement réel confirmé · <span className="font-semibold">supprimer un prof efface aussi tous ses élèves et cours</span> · toute modification de montant sur un cours affecte le brut du prof.</p>
           </div>
         </div>
 
@@ -2547,10 +2544,9 @@ export function AdminDashboard() {
               <span className="text-xs text-slate-400">Actualisé à {lastRefresh.toLocaleTimeString("fr-FR")}</span>
             </div>
             <InfoBox title="Comment les montants sont calculés">
-              <p><span className="font-semibold">Montant brut</span> — ce que le parent a payé (tarif famille × heures).</p>
-              <p><span className="font-semibold">Net prof (après impôts)</span> — montant_brut × (1 + taux_plusvalue). C'est ce que le prof doit toucher une fois ses cotisations et impôts payés.</p>
-              <p><span className="font-semibold">Virement à envoyer</span> — net_prof ÷ 0,8264. On vire volontairement plus que le net, car le prof doit ensuite acquitter ~18% de charges (11% cotisations + 7,15% IR). Après ces charges, il lui reste exactement le net promis.</p>
-              <p>Exemple : famille paie 30 € · taux +28 % → net 38,40 € → virement 46,47 € → après charges : ≈ 38,40 € net.</p>
+              <p><span className="font-semibold">Montant cours</span> — ce que le parent a payé (tarif famille × heures).</p>
+              <p><span className="font-semibold">Virement à envoyer (brut)</span> — montant × taux_brut_prof. C'est exactement le montant brut promis au prof. Le prof gère ensuite ses propres cotisations et impôts.</p>
+              <p>Exemple : famille paie 30 € · taux_brut_prof 1,2100 → virement 36,30 € brut.</p>
               <p className="font-semibold text-amber-700">⚠ Un virement Qonto est irréversible. Toujours vérifier l'IBAN avant de confirmer.</p>
               <p className="font-semibold text-amber-700">⚠ Le dispatcher passe automatiquement le récap à «Payé» — ne pas le faire manuellement en plus dans la section Récaps.</p>
               <p className="font-semibold text-amber-700">⚠ Seuls les récaps au statut «en_attente_paiement» apparaissent ici. Si un récap attendu est absent, vérifier que toutes les validations parentes sont bien à «valide».</p>
@@ -2580,7 +2576,7 @@ export function AdminDashboard() {
                 : (
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 border-b border-slate-100">
-                    <tr>{["Prof","Périodes","Montant cours","Net prof (après impôts)","Virement à envoyer","IBAN","Action"].map((h) => <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">{h}</th>)}</tr>
+                    <tr>{["Prof","Périodes","Montant cours","Virement à envoyer (brut)","IBAN","Action"].map((h) => <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">{h}</th>)}</tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
                     {profs.map((p) => {
@@ -2590,7 +2586,6 @@ export function AdminDashboard() {
                         <td className="px-5 py-4 font-medium text-slate-900">{p.prenom} {p.nom}</td>
                         <td className="px-5 py-4 text-slate-500">{p.mois_annees.join(", ")}</td>
                         <td className="px-5 py-4 text-slate-700">{p.montant_brut.toFixed(2)} €</td>
-                        <td className="px-5 py-4 text-blue-700">{p.montant_net_prof.toFixed(2)} €</td>
                         <td className="px-5 py-4 font-semibold text-emerald-700">{p.montant_virement.toFixed(2)} €</td>
                         <td className="px-5 py-4">{p.iban ? <span className="font-mono text-xs text-slate-600">{p.iban}</span> : <span className="text-xs bg-amber-100 text-amber-700 font-semibold px-2 py-0.5 rounded-full">IBAN manquant</span>}</td>
                         <td className="px-5 py-4">
@@ -2685,8 +2680,7 @@ export function AdminDashboard() {
                     {profs.filter((p) => p.iban).map((p) => (
                       <li key={p.prof_id} className="flex justify-between text-sm">
                         <span className="text-slate-700">{p.prenom} {p.nom}</span>
-                        <span className="text-xs text-blue-600 ml-2">(net prof : {p.montant_net_prof.toFixed(2)} €)</span>
-                        <span className="font-semibold text-emerald-700 ml-auto">{p.montant_virement.toFixed(2)} € viré</span>
+                        <span className="font-semibold text-emerald-700 ml-auto">{p.montant_virement.toFixed(2)} € viré (brut)</span>
                       </li>
                     ))}
                   </ul>

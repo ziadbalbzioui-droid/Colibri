@@ -4,7 +4,7 @@ import { LoadingGuard } from "../layout/LoadingGuard";
 import { useEleves } from "../../../lib/hooks/useEleves";
 import { useCours } from "../../../lib/hooks/useCours";
 import { useAuth } from "../../../lib/auth";
-import { useGrilleCommission, getTauxPlusvalue, getMultiplicateurBrut } from "../../../lib/hooks/useGrilleCommission";
+import { useGrilleCommission, getTauxBrutProf } from "../../../lib/hooks/useGrilleCommission";
 import type { EleveRow } from "../../../lib/hooks/useEleves";
 import type { CoursRow } from "../../../lib/hooks/useCours";
 
@@ -170,7 +170,7 @@ export function Dashboard() {
   const { profile } = useAuth();
   const { eleves, loading: elevesLoading, error: elevesError, reload: reloadEleves, addEleve } = useEleves();
   const { cours, loading: coursLoading, error: coursError, reload: reloadCours, addCours } = useCours();
-  const { grille } = useGrilleCommission();
+  const { grille, loading: grilleLoading } = useGrilleCommission();
   const dataLoading = elevesLoading || coursLoading;
   const dataError = elevesError ?? coursError;
 
@@ -196,11 +196,11 @@ export function Dashboard() {
   function closeModal() { setActiveModal(null); setSuccess(false); setMatiereInput(""); setShowMatiereDropdown(false); }
 
   async function submitCours() {
-    if (!coursForm.matiere || !coursForm.date || coursForm.duree_minutes <= 0) return;
+    if (!coursForm.matiere || !coursForm.date || coursForm.duree_minutes <= 0 || grilleLoading) return;
     setSaving(true);
     try {
       const heures = coursForm.duree_minutes / 60;
-      await addCours({ eleve_id: coursForm.eleve_id || null, eleve_nom: coursForm.eleve_nom, matiere: coursForm.matiere, date: coursForm.date, duree: formatDuree(coursForm.duree_minutes), duree_heures: heures, montant: coursForm.tarif_heure * heures, statut: "déclaré", multiplicateur_brut: getMultiplicateurBrut(grille, coursForm.tarif_heure) });
+      await addCours({ eleve_id: coursForm.eleve_id || null, eleve_nom: coursForm.eleve_nom, matiere: coursForm.matiere, date: coursForm.date, duree: formatDuree(coursForm.duree_minutes), duree_heures: heures, montant: coursForm.tarif_heure * heures, statut: "déclaré", taux_brut_prof: getTauxBrutProf(grille, coursForm.tarif_heure) });
       setSuccess(true);
     } finally { setSaving(false); }
   }
@@ -220,14 +220,14 @@ export function Dashboard() {
   const hasSiret = !!profile?.siret;
 
   const coursThisMonth = useMemo(() => cours.filter((c: CoursRow) => c.date.startsWith(thisMonth)), [cours, thisMonth]);
-  const brutThisMonth = useMemo(() => coursThisMonth.reduce((s: number, c: CoursRow) => s + c.montant, 0), [coursThisMonth]);
-  const revenuBrutMois = useMemo(() =>
-    coursThisMonth.reduce((s: number, c: CoursRow) => {
-      return s + c.montant * (1 + (c.taux_plusvalue ?? 0));
-    }, 0),
-    [coursThisMonth]
+  const brutThisMonth = useMemo(() =>
+    Math.round(coursThisMonth.reduce((s: number, c: CoursRow) => {
+      const stored = c.taux_brut_prof ?? 0;
+      const taux = stored > 1 ? stored : getTauxBrutProf(grille, c.duree_heures > 0 ? c.montant / c.duree_heures : 0);
+      return s + c.montant * taux;
+    }, 0)),
+    [coursThisMonth, grille]
   );
-  const netThisMonth = Math.round(revenuBrutMois);
   const heuresThisMonth = useMemo(() => coursThisMonth.reduce((s: number, c: CoursRow) => s + c.duree_heures, 0), [coursThisMonth]);
 
   const elevesActifs = useMemo(() => eleves.filter((e: EleveRow) => e.statut === "actif").length, [eleves]);
@@ -243,10 +243,12 @@ export function Dashboard() {
   const eleveNetTotals = useMemo(() => {
     const map: Record<string, number> = {};
     cours.forEach((c: CoursRow) => {
-      map[c.eleve_nom] = (map[c.eleve_nom] ?? 0) + Math.round(c.montant * (1 + (c.taux_plusvalue ?? 0)));
+      const stored = c.taux_brut_prof ?? 0;
+      const taux = stored > 1 ? stored : getTauxBrutProf(grille, c.duree_heures > 0 ? c.montant / c.duree_heures : 0);
+      map[c.eleve_nom] = (map[c.eleve_nom] ?? 0) + Math.round(c.montant * taux);
     });
     return map;
-  }, [cours]);
+  }, [cours, grille]);
 
   const weekLabel = (() => {
     const weekNum = Math.ceil((now.getDate() + new Date(now.getFullYear(), now.getMonth(), 1).getDay()) / 7);
@@ -277,10 +279,10 @@ export function Dashboard() {
           <div style={{ position: "absolute", top: -30, right: -30, width: 240, height: 240, borderRadius: "50%", background: "radial-gradient(circle,rgba(46,107,234,.12),transparent 65%)" }} />
           <div style={{ position: "relative" }}>
             <div style={{ ...S.eyebrow, display: "flex", alignItems: "center", gap: 6, marginBottom: 12, color: "#1E3A8A" }}>
-              <Euro className="w-3 h-3 text-blue-600" /> Revenu du mois après impots et cotisations
+              <Euro className="w-3 h-3 text-blue-600" /> Revenu du mois (brut)
             </div>
             <div style={{ ...S.serif, fontSize: 88, fontWeight: 400, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: "#0F172A" }}>
-              {netThisMonth.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}<span style={{ fontSize: 40, marginLeft: 4 }}>€</span>
+              {brutThisMonth.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}<span style={{ fontSize: 40, marginLeft: 4 }}>€</span>
             </div>
             <p style={{ marginTop: 12, fontSize: 14, color: "#334155", lineHeight: 1.6, maxWidth: 400 }}>
               Sur <strong>{heuresThisMonth.toFixed(1)}&nbsp;h</strong> de cours déclarés ce mois-ci.
@@ -328,8 +330,8 @@ export function Dashboard() {
               <>
                 {recentCours.map((c: CoursRow, i: number) => {
                   const tarifH = c.duree_heures > 0 ? c.montant / c.duree_heures : 0;
-                  const taux = c.taux_plusvalue ?? 0;
-                  const netProf = Math.round(c.montant * (1 + taux));
+                  const stored = c.taux_brut_prof ?? 0;
+                  const brutProf = Math.round(c.montant * (stored > 1 ? stored : getTauxBrutProf(grille, tarifH)));
                   return (
                     <div key={c.id} style={{ padding: "10px 0", borderBottom: i < recentCours.length - 1 ? "1px dashed #E2E8F0" : "none" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -340,15 +342,16 @@ export function Dashboard() {
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2 }}>
                         <div style={{ fontSize: 11, color: "#64748B" }}>{new Date(c.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {Math.round(tarifH)}€/h · {c.duree}</div>
-                        <div style={{ fontSize: 11 }}><span style={{ color: "#6366F1" }}>+{Math.round(taux * 100)}%</span><span style={{ color: "#16A34A" }}> → {netProf}€ pour vous, après impôts et cotisations</span></div>
+                        <div style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous (brut)</div>
                       </div>
                     </div>
                   );
                 })}
                 <p style={{ marginTop: 16, fontSize: 12, color: "#64748B" }}>
                   {recentCours.length} séances récentes — {recentCours.reduce((a: number, r: CoursRow) => a + r.montant, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ famille · <span style={{ color: "#16A34A" }}>{recentCours.reduce((a: number, r: CoursRow) => {
-                    return a + Math.round(r.montant * (1 + (r.taux_plusvalue ?? 0)));
-                  }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ pour vous, après impôts et cotisations</span>
+                    const s = r.taux_brut_prof ?? 0;
+                    return a + Math.round(r.montant * (s > 1 ? s : getTauxBrutProf(grille, r.duree_heures > 0 ? r.montant / r.duree_heures : 0)));
+                  }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ pour vous (brut)</span>
                 </p>
               </>
             )}
@@ -377,8 +380,7 @@ export function Dashboard() {
                     <div style={{ fontSize: 13, fontWeight: 700, marginTop: 8, marginBottom: 2, color: "#0F172A" }}>{e.nom.split(" ")[0]}</div>
                     <div style={{ fontSize: 11, color: "#64748B", marginBottom: 8 }}>{e.niveau}</div>
                     <div style={{ fontSize: 11, color: "#94A3B8", marginBottom: 2 }}>{totalPaye.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ famille</div>
-                    <div style={{ ...S.serif, fontSize: 18, color: "#16A34A" }}>{netTotal.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ <span style={{ fontSize: 10, fontFamily: "inherit", color: "#64748B" }}>pour vous</span></div>
-                    <div style={{ fontSize: 9, color: "#94A3B8", marginTop: 1, fontFamily: "inherit" }}>après impôts et cotisations</div>
+                    <div style={{ ...S.serif, fontSize: 18, color: "#16A34A" }}>{netTotal.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ <span style={{ fontSize: 10, fontFamily: "inherit", color: "#64748B" }}>pour vous (brut)</span></div>
                     {e.statut === "en pause" && <span style={{ ...S.badge("#FFFBEB", "#92400E"), marginTop: 6 }}>Relancer</span>}
                   </div>
                 );
@@ -451,8 +453,8 @@ export function Dashboard() {
                 {(() => {
                   const heures = coursForm.duree_minutes / 60;
                   const montantFamille = coursForm.tarif_heure * heures;
-                  const taux = getTauxPlusvalue(grille, coursForm.tarif_heure);
-                  const netProf = Math.round(montantFamille * (1 + taux));
+                  const taux = getTauxBrutProf(grille, coursForm.tarif_heure);
+                  const brutProf = Math.round(montantFamille * taux);
                   return (
                     <div style={{ background: "#EFF6FF", borderRadius: 10, padding: "12px 14px" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#1E3A8A", marginBottom: 6 }}>
@@ -460,15 +462,15 @@ export function Dashboard() {
                         <span style={{ fontWeight: 700 }}>{montantFamille.toFixed(2)} €</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                        <span style={{ color: "#059669" }}>Pour vous (+{Math.round(taux * 100)}%, après impôts et cotisations)</span>
-                        <span style={{ fontWeight: 700, color: "#059669" }}>{netProf} €</span>
+                        <span style={{ color: "#059669" }}>Pour vous (brut)</span>
+                        <span style={{ fontWeight: 700, color: "#059669" }}>{brutProf} €</span>
                       </div>
                     </div>
                   );
                 })()}
                 <div style={{ display: "flex", gap: 10 }}>
                   <button onClick={closeModal} style={{ ...S.btnGhost, flex: 1, justifyContent: "center" }}>Annuler</button>
-                  <button onClick={submitCours} disabled={!coursForm.matiere || !coursForm.date || coursForm.duree_minutes <= 0 || saving} style={{ ...S.btnPrimary, flex: 1, justifyContent: "center", opacity: (!coursForm.matiere || !coursForm.date || coursForm.duree_minutes <= 0 || saving) ? 0.5 : 1 }}>
+                  <button onClick={submitCours} disabled={grilleLoading || !coursForm.matiere || !coursForm.date || coursForm.duree_minutes <= 0 || saving} style={{ ...S.btnPrimary, flex: 1, justifyContent: "center", opacity: (grilleLoading || !coursForm.matiere || !coursForm.date || coursForm.duree_minutes <= 0 || saving) ? 0.5 : 1 }}>
                     {saving && <Loader2 className="w-4 h-4 animate-spin" />}Enregistrer
                   </button>
                 </div>
@@ -495,10 +497,10 @@ export function Dashboard() {
                   <label style={S.label}>Tarif / heure (€)</label>
                   <input type="number" style={S.input} value={eleveForm.tarif_heure} onChange={(e) => setEleveForm({ ...eleveForm, tarif_heure: Number(e.target.value) })} />
                   {eleveForm.tarif_heure > 0 && (() => {
-                    const taux = getTauxPlusvalue(grille, eleveForm.tarif_heure);
-                    const netH = Math.round(eleveForm.tarif_heure * (1 + taux));
-                    return taux > 0
-                      ? <p style={{ fontSize: 11, color: "#6366F1", marginTop: 5 }}>vous toucherez +{Math.round(taux * 100)}% soit {netH}€/h (après impôts et cotisations sociales)</p>
+                    const taux = getTauxBrutProf(grille, eleveForm.tarif_heure);
+                    const brutH = Math.round(eleveForm.tarif_heure * taux);
+                    return taux > 1
+                      ? <p style={{ fontSize: 11, color: "#6366F1", marginTop: 5 }}>vous toucherez {brutH}€/h (brut)</p>
                       : null;
                   })()}
                 </div>

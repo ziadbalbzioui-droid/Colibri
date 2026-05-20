@@ -14,8 +14,7 @@ export interface CoursRow {
   montant: number;
   statut: "déclaré" | "contesté" | "payé";
   recap_id: string | null;
-  taux_plusvalue: number | null;
-  multiplicateur_brut: number | null;
+  taux_brut_prof: number | null;
 }
 
 export function useCours() {
@@ -61,7 +60,7 @@ export function useCours() {
   const addCours = async (data: {
     eleve_id: string | null; eleve_nom: string; matiere: string;
     date: string; duree: string; duree_heures: number; montant: number;
-    statut: CoursRow["statut"]; multiplicateur_brut: number | null; taux_plusvalue: number | null;
+    statut: CoursRow["statut"]; taux_brut_prof: number | null;
   }) => {
     if (!user) throw new Error("Non connecté");
     const { data: row, error } = await supabase
