@@ -148,6 +148,7 @@ export interface Cours {
   montant: number;
   statut: CoursStatut;
   recap_id: string | null;
+  taux_brut_prof: number | null;
   created_at: string;
 }
 

@@ -96,8 +96,9 @@ create table if not exists public.cours (
   duree         text not null,
   duree_heures  numeric(4,2) not null,
   montant       numeric(8,2) not null,
-  statut        text not null default 'planifié'
-                check (statut in ('payé', 'en attente', 'planifié')),
+  statut        text not null default 'déclaré'
+                check (statut in ('déclaré', 'contesté', 'payé', 'planifié', 'en attente')),
+  taux_brut_prof numeric(6,4),
   created_at    timestamptz not null default now()
 );
 
