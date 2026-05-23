@@ -348,6 +348,11 @@ RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE AS $$
   SELECT EXISTS (SELECT 1 FROM public.admin_users WHERE id = auth.uid());
 $$;
 
+-- ─── IDENTITÉ PROFS ──────────────────────────────────────────
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS identite_statut text NOT NULL DEFAULT 'non_soumis'
+  CHECK (identite_statut IN ('non_soumis', 'en_attente', 'verifie', 'rejete'));
+
 -- ─── DÉNORMALISATION prof_id sur parent_eleve ────────────────
 ALTER TABLE public.parent_eleve
   ADD COLUMN IF NOT EXISTS prof_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE;

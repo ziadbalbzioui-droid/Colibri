@@ -100,6 +100,7 @@ export interface Profile {
   acceptances_at?: string;
   paiement_onboarding?: boolean;
   carte_identite_url?: string;
+  identite_statut?: "non_soumis" | "en_attente" | "verifie" | "rejete";
   // parent onboarding – état civil
   civilite?: "M." | "Mme";
   nom_naissance?: string;

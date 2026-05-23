@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { X, Loader2, Check, Copy, Pencil } from "lucide-react";
+import { X, Loader2, Check, Copy, Pencil, ShieldCheck, ShieldX, ExternalLink } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { MOIS_LABELS, RECAP_STATUT_STYLE, VALIDATION_STATUT_STYLE, TH, TD } from "./adminShared";
 
@@ -29,11 +29,20 @@ export function ProfFicheModal({ prof, onClose }: { prof: any; onClose: () => vo
   const [editingEtab, setEditingEtab] = useState(false);
   const [savingEtab, setSavingEtab] = useState(false);
   const [ecoles, setEcoles] = useState<string[]>([]);
+  const [identiteStatut, setIdentiteStatut] = useState<string>(prof.identite_statut ?? "non_soumis");
+  const [updatingIdentite, setUpdatingIdentite] = useState(false);
 
   useEffect(() => {
     supabase.from("ecoles").select("nom").eq("active", true).order("ordre")
       .then(({ data }) => { if (data) setEcoles(data.map((e: any) => e.nom)); });
   }, []);
+
+  async function setIdentite(statut: string) {
+    setUpdatingIdentite(true);
+    await supabase.from("profiles").update({ identite_statut: statut }).eq("id", prof.id);
+    setIdentiteStatut(statut);
+    setUpdatingIdentite(false);
+  }
 
   async function saveEtab() {
     setSavingEtab(true);
@@ -103,7 +112,30 @@ export function ProfFicheModal({ prof, onClose }: { prof: any; onClose: () => vo
               {prof.iban
                 ? <span className="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded">IBAN {prof.iban.slice(0,8)}…</span>
                 : <span className="text-xs font-semibold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">IBAN manquant</span>}
+              {identiteStatut === "verifie"    && <span className="text-xs font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> Identité vérifiée</span>}
+              {identiteStatut === "en_attente" && <span className="text-xs font-semibold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> Identité en attente</span>}
+              {identiteStatut === "rejete"     && <span className="text-xs font-semibold bg-red-100 text-red-700 px-2 py-0.5 rounded-full flex items-center gap-1"><ShieldX className="w-3 h-3" /> Identité rejetée</span>}
             </div>
+            {prof.carte_identite_url && (
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                <a href={prof.carte_identite_url} target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-primary hover:underline font-medium">
+                  <ExternalLink className="w-3 h-3" /> Voir la pièce d'identité
+                </a>
+                {identiteStatut !== "verifie" && (
+                  <button onClick={() => setIdentite("verifie")} disabled={updatingIdentite}
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-50">
+                    {updatingIdentite ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Vérifier
+                  </button>
+                )}
+                {identiteStatut !== "rejete" && (
+                  <button onClick={() => setIdentite("rejete")} disabled={updatingIdentite}
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50">
+                    {updatingIdentite ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />} Rejeter
+                  </button>
+                )}
+              </div>
+            )}
             <div className="flex items-center gap-2 mt-2">
               {editingEtab ? (
                 <>

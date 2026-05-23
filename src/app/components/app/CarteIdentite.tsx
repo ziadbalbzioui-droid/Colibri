@@ -56,6 +56,7 @@ export function CarteIdentite() {
       const { data: urlData } = supabase.storage.from("documents").getPublicUrl(path);
       const { error: profileError } = await updateProfile({
         carte_identite_url: urlData.publicUrl,
+        identite_statut: "en_attente",
       });
       if (profileError) throw new Error(profileError);
 

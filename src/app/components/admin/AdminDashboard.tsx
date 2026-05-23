@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   GraduationCap, Users, UserCheck, BookOpen, AlertTriangle, Banknote, LogOut,
-  Search, ClipboardList, X, Check, Pencil, Loader2, Megaphone, Plus, Trash2, Copy, RotateCcw, Link2, CalendarDays, Percent, Receipt, Info, Landmark,
+  Search, ClipboardList, X, Check, Pencil, Loader2, Megaphone, Plus, Trash2, Copy, RotateCcw, Link2, CalendarDays, Percent, Receipt, Info, Landmark, ShieldCheck, ExternalLink,
 } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../lib/auth";
@@ -29,7 +29,7 @@ interface ProfPaiement {
 type DispatchState = "idle" | "loading" | "success" | "error";
 type SingleDispatchState = Record<string, "idle" | "loading" | "done" | "error">;
 type SingleDispatchErrors = Record<string, string>;
-type Section = "paiements" | "echeancier" | "profs" | "parents" | "eleves" | "cours" | "recaps" | "contestations" | "paps" | "liaisons" | "grille" | "compta" | "ecoles";
+type Section = "paiements" | "echeancier" | "profs" | "parents" | "eleves" | "cours" | "recaps" | "contestations" | "paps" | "liaisons" | "grille" | "compta" | "ecoles" | "identite";
 
 const NAV: { key: Section; label: string; Icon: React.ElementType }[] = [
   { key: "paiements",     label: "Dispatch paiements", Icon: Banknote },
@@ -45,6 +45,7 @@ const NAV: { key: Section; label: string; Icon: React.ElementType }[] = [
   { key: "grille",        label: "Grille commission",  Icon: Percent },
   { key: "compta",        label: "Comptabilité",       Icon: Receipt },
   { key: "ecoles",        label: "Établissements",     Icon: Landmark },
+  { key: "identite",      label: "Identité profs",     Icon: ShieldCheck },
 ];
 
 const MOIS_LABELS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
@@ -155,7 +156,7 @@ function AdminProfs() {
 
   async function load() {
     const { data } = await supabase.from("profiles")
-      .select("id, prenom, nom, email, siret, iban, etablissement, role, created_at")
+      .select("id, prenom, nom, email, siret, iban, etablissement, role, created_at, identite_statut, carte_identite_url")
       .eq("role", "prof").order("created_at", { ascending: false });
     setProfs(data ?? []); setLoading(false);
   }
@@ -225,7 +226,7 @@ function AdminProfs() {
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 <th className="px-3 py-2.5 w-8"><input type="checkbox" checked={bulkSelected.size > 0 && bulkSelected.size === filtered.length} onChange={toggleAllBulkP} className="rounded w-3.5 h-3.5 accent-primary" /></th>
-                <th className={TH}>id</th><th className={TH}>prenom / nom</th><th className={TH}>email</th><th className={TH}>siret</th><th className={TH}>iban</th><th className={TH}>created_at</th><th className={TH}>actions</th>
+                <th className={TH}>id</th><th className={TH}>prenom / nom</th><th className={TH}>email</th><th className={TH}>siret</th><th className={TH}>iban</th><th className={TH}>identité</th><th className={TH}>created_at</th><th className={TH}>actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
@@ -244,6 +245,12 @@ function AdminProfs() {
                   <td className={TD}>
                     {p.iban ? <span className="font-mono text-xs text-slate-600">{p.iban.slice(0, 8)}…</span>
                       : <span className="text-xs bg-amber-100 text-amber-700 font-semibold px-2 py-0.5 rounded-full">null</span>}
+                  </td>
+                  <td className={TD}>
+                    {p.identite_statut === "verifie"    && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Vérifié ✓</span>}
+                    {p.identite_statut === "en_attente" && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">En attente</span>}
+                    {p.identite_statut === "rejete"     && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Rejeté</span>}
+                    {(!p.identite_statut || p.identite_statut === "non_soumis") && <span className="text-xs text-slate-400">—</span>}
                   </td>
                   <td className={`${TD} font-mono text-xs text-slate-400`}>{new Date(p.created_at).toLocaleDateString("fr-FR")}</td>
                   <td className={TD}>
@@ -2722,6 +2729,7 @@ export function AdminDashboard() {
         {section === "grille"        && <AdminGrille />}
         {section === "compta"        && <AdminCompta />}
         {section === "ecoles"        && <AdminEcoles />}
+        {section === "identite"      && <AdminIdentite />}
       </main>
     </div>
   );
@@ -3422,6 +3430,164 @@ function AdminEcheancier() {
         </div>
       </div>
 
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section Identité profs
+// ─────────────────────────────────────────────────────────────────────────────
+
+const IDENTITE_STATUT_STYLE: Record<string, { bg: string; label: string }> = {
+  non_soumis: { bg: "bg-slate-100 text-slate-500",   label: "Non soumis" },
+  en_attente: { bg: "bg-amber-100 text-amber-700",   label: "En attente" },
+  verifie:    { bg: "bg-emerald-100 text-emerald-700", label: "Vérifié ✓" },
+  rejete:     { bg: "bg-red-100 text-red-700",        label: "Rejeté" },
+};
+
+function AdminIdentite() {
+  const [profs, setProfs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"tous" | "en_attente" | "verifie" | "rejete">("en_attente");
+
+  async function load() {
+    setLoading(true);
+    const { data } = await supabase
+      .from("profiles")
+      .select("id, prenom, nom, email, carte_identite_url, identite_statut, created_at")
+      .eq("role", "prof")
+      .not("carte_identite_url", "is", null)
+      .order("created_at", { ascending: false });
+    setProfs(data ?? []);
+    setLoading(false);
+  }
+
+  useEffect(() => { load(); }, []);
+
+  async function setStatut(profId: string, statut: string) {
+    setUpdating(profId);
+    await supabase.from("profiles").update({ identite_statut: statut }).eq("id", profId);
+    setProfs((prev) => prev.map((p) => p.id === profId ? { ...p, identite_statut: statut } : p));
+    setUpdating(null);
+  }
+
+  const filtered = profs.filter((p) => {
+    if (filter === "tous") return true;
+    return (p.identite_statut ?? "non_soumis") === filter;
+  });
+
+  const counts = {
+    tous: profs.length,
+    en_attente: profs.filter((p) => p.identite_statut === "en_attente").length,
+    verifie:    profs.filter((p) => p.identite_statut === "verifie").length,
+    rejete:     profs.filter((p) => p.identite_statut === "rejete").length,
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Vérification d'identité</h1>
+          <p className="text-xs font-mono text-slate-400 mt-0.5">Profs ayant soumis une pièce d'identité</p>
+        </div>
+      </div>
+
+      <InfoBox title="Processus de vérification">
+        <p>Un prof soumet sa carte d'identité depuis son profil. Son statut passe automatiquement à <span className="font-semibold text-amber-700">En attente</span>. L'admin vérifie le document et clique sur <span className="font-semibold text-emerald-700">Vérifier</span> ou <span className="font-semibold text-red-700">Rejeter</span>.</p>
+        <p>Le prof voit son statut mis à jour dans son profil en temps réel.</p>
+      </InfoBox>
+
+      {/* Filtres */}
+      <div className="flex gap-2 mb-4">
+        {(["en_attente", "tous", "verifie", "rejete"] as const).map((f) => {
+          const labels = { tous: "Tous", en_attente: "En attente", verifie: "Vérifiés", rejete: "Rejetés" };
+          const active = filter === f;
+          return (
+            <button key={f} onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors ${active ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-primary/40"}`}>
+              {labels[f]} <span className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] ${active ? "bg-white/20" : "bg-slate-100"}`}>{counts[f]}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(15,23,42,.06)" }}>
+        {loading ? (
+          <div className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin" /> Chargement…
+          </div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className={TH}>Nom</th>
+                <th className={TH}>Email</th>
+                <th className={TH}>Statut</th>
+                <th className={TH}>Document</th>
+                <th className={TH}>Inscrit le</th>
+                <th className={TH}>Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {filtered.length === 0 && (
+                <tr><td colSpan={6} className="p-8 text-center text-slate-400">Aucun prof dans cette catégorie.</td></tr>
+              )}
+              {filtered.map((p) => {
+                const st = IDENTITE_STATUT_STYLE[p.identite_statut ?? "non_soumis"];
+                const isUpdating = updating === p.id;
+                return (
+                  <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
+                    <td className={`${TD} font-semibold text-slate-900`}>{p.prenom} {p.nom}</td>
+                    <td className={`${TD} text-slate-500 font-mono text-xs`}>{p.email}</td>
+                    <td className={TD}>
+                      <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${st.bg}`}>{st.label}</span>
+                    </td>
+                    <td className={TD}>
+                      <a href={p.carte_identite_url} target="_blank" rel="noopener noreferrer"
+                        className="flex items-center gap-1 text-xs text-primary hover:underline font-medium">
+                        <ExternalLink className="w-3 h-3" /> Voir le document
+                      </a>
+                    </td>
+                    <td className={`${TD} font-mono text-xs text-slate-400`}>
+                      {new Date(p.created_at).toLocaleDateString("fr-FR")}
+                    </td>
+                    <td className={TD}>
+                      <div className="flex gap-1.5">
+                        {p.identite_statut !== "verifie" && (
+                          <button
+                            onClick={() => setStatut(p.id, "verifie")}
+                            disabled={isUpdating}
+                            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-50">
+                            {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Vérifier
+                          </button>
+                        )}
+                        {p.identite_statut !== "rejete" && (
+                          <button
+                            onClick={() => setStatut(p.id, "rejete")}
+                            disabled={isUpdating}
+                            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50">
+                            {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />} Rejeter
+                          </button>
+                        )}
+                        {(p.identite_statut === "verifie" || p.identite_statut === "rejete") && (
+                          <button
+                            onClick={() => setStatut(p.id, "en_attente")}
+                            disabled={isUpdating}
+                            className="flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition-colors disabled:opacity-50"
+                            title="Remettre en attente">
+                            <RotateCcw className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }

@@ -264,13 +264,28 @@ export function Profil() {
           </div>
           <div style={{ marginBottom: 14 }}>
             <label style={S.label}>Pièce d'identité</label>
-            {profile.carte_identite_url ? (
+            {profile.identite_statut === "verifie" ? (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#ECFDF5", border: "1px solid #BBF7D0", borderRadius: 10, fontSize: 13 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <CheckCircle2 style={{ width: 16, height: 16, color: "#059669" }} />
-                  <span style={{ color: "#059669", fontWeight: 600 }}>Document déposé — en cours de vérification</span>
+                  <span style={{ color: "#059669", fontWeight: 700 }}>Identité vérifiée ✓</span>
                 </div>
-                <button onClick={() => navigate("/app/profil/identite")} style={{ fontSize: 11, color: "#059669", background: "none", border: "none", cursor: "pointer" }}>Modifier</button>
+              </div>
+            ) : profile.identite_statut === "rejete" ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 10, fontSize: 13 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <AlertCircle style={{ width: 16, height: 16, color: "#DC2626" }} />
+                  <span style={{ color: "#DC2626", fontWeight: 600 }}>Document rejeté — veuillez en soumettre un nouveau</span>
+                </div>
+                <button onClick={() => navigate("/app/profil/identite")} style={{ fontSize: 11, color: "#DC2626", background: "none", border: "none", cursor: "pointer" }}>Nouveau document</button>
+              </div>
+            ) : profile.carte_identite_url ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 10, fontSize: 13 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <CheckCircle2 style={{ width: 16, height: 16, color: "#2563EB" }} />
+                  <span style={{ color: "#2563EB", fontWeight: 600 }}>Document déposé — en cours de vérification</span>
+                </div>
+                <button onClick={() => navigate("/app/profil/identite")} style={{ fontSize: 11, color: "#2563EB", background: "none", border: "none", cursor: "pointer" }}>Modifier</button>
               </div>
             ) : (
               <button onClick={() => navigate("/app/profil/identite")} style={{ ...S.btnPrimary, fontSize: 12 }}>Déposer le document</button>
