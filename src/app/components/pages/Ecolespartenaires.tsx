@@ -248,13 +248,11 @@ export function EcolesPartenaires() {
                 <img src="/src/assets/colibri.svg" alt="Colibri" className="w-6 h-6 object-contain" />
                 <span className="font-bold text-slate-900">Colibri</span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-3 items-center">
                 <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
                   <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
                 </div>
-                <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
-                  <img src={sapLogo} alt="SAP" className="h-5 object-contain" />
-                </div>
+                <img src={sapLogo} alt="SAP" className="h-8 object-contain opacity-70 hover:opacity-100 transition-all" />
               </div>
             </div>
 
@@ -287,10 +285,10 @@ export function EcolesPartenaires() {
           
           <div className="border-t border-white/30 pt-8 text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-xs text-slate-400">
-              © 2026 Colibri SAS. Entreprise mandataire de Services à la Personne.
+              © 2026 Colibri SAS. Entreprise de Service à la Personne.
             </p>
             <p className="text-xs text-slate-400">
-              Paiements sécurisés par virement bancaire.
+              Authentification sécurisée.
             </p>
           </div>
         </div>
