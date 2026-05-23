@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { ResponsiveSankey } from "@nivo/sankey";
 import { useNavigate, Link } from "react-router";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
+import sapLogo from "../../../assets/sap.webp";
 import { useGrilleCommission, getTauxBrutProf, type GrilleRow } from "../../../lib/hooks/useGrilleCommission";
 import { 
   Calculator,
@@ -649,11 +650,13 @@ export function Tarifs() {
                 <img src="/src/assets/colibri.svg" alt="Colibri" className="w-6 h-6 object-contain" />
                 <span className="font-bold text-slate-900">Colibri</span>
               </div>
-              <p className="text-sm text-slate-500 mb-6">
-                L'excellence du soutien scolaire certifiée par l'État.
-              </p>
-              <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
-                <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
+              <div className="flex gap-2">
+                <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
+                  <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
+                </div>
+                <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
+                  <img src={sapLogo} alt="SAP" className="h-5 object-contain" />
+                </div>
               </div>
             </div>
 
