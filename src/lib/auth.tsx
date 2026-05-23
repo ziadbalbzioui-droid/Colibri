@@ -37,17 +37,13 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** Pure module-level fetch — no closure drift, no re-creation on render */
 async function fetchProfileFromDB(uid: string): Promise<Profile | null> {
-  console.log(`[DEBUG - DB] 📡 Lancement de la requête Supabase pour l'UID: ${uid}...`);
-  const t0 = performance.now();
-  
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
     .eq("id", uid)
     .maybeSingle();
-    
-  const duration = Math.round(performance.now() - t0);
-  
+
+  if (error) console.error("[auth] fetchProfileFromDB error:", error.code, error.message, error);
   return data ?? null;
 }
 

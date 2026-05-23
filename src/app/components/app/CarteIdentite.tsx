@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router";
-import { ChevronLeft, Upload, FileImage, CheckCircle2, Loader2, X, CreditCard } from "lucide-react";
+import { ChevronLeft, Upload, FileImage, CheckCircle2, Loader2, X, CreditCard, ExternalLink } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../lib/auth";
 
@@ -14,6 +14,8 @@ export function CarteIdentite() {
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState(!!profile?.carte_identite_url);
   const [error, setError] = useState<string | null>(null);
+  const [viewUrl, setViewUrl] = useState<string | null>(null);
+  const [loadingView, setLoadingView] = useState(false);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -53,9 +55,9 @@ export function CarteIdentite() {
         .upload(path, file, { upsert: true });
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage.from("documents").getPublicUrl(path);
+      // On stocke uniquement le chemin, pas une URL publique
       const { error: profileError } = await updateProfile({
-        carte_identite_url: urlData.publicUrl,
+        carte_identite_url: path,
         identite_statut: "en_attente",
       });
       if (profileError) throw new Error(profileError);
@@ -65,6 +67,26 @@ export function CarteIdentite() {
       setError(e instanceof Error ? e.message : "Erreur lors de l'envoi.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleViewDocument() {
+    const path = profile?.carte_identite_url;
+    if (!path) return;
+    setLoadingView(true);
+    // Ouvrir la fenêtre immédiatement dans le contexte du clic pour éviter le popup blocker
+    const win = window.open("", "_blank");
+    try {
+      const { data, error } = await supabase.storage
+        .from("documents")
+        .createSignedUrl(path, 3600);
+      if (error) throw error;
+      if (win) win.location.href = data.signedUrl;
+    } catch (e) {
+      win?.close();
+      setError("Impossible d'ouvrir le document.");
+    } finally {
+      setLoadingView(false);
     }
   }
 
@@ -96,6 +118,11 @@ export function CarteIdentite() {
           <p>· Formats : JPG, PNG, PDF — max 5 Mo</p>
         </div>
 
+        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-600 flex items-start gap-2">
+          <span className="text-slate-400 mt-0.5">🔒</span>
+          <p>Votre document est chiffré et stocké de façon sécurisée. Il est uniquement accessible à notre équipe de vérification et n'est jamais partagé.</p>
+        </div>
+
         {uploaded ? (
           <div className="flex flex-col items-center gap-3 py-6">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
@@ -104,8 +131,16 @@ export function CarteIdentite() {
             <p className="font-semibold text-green-700">Document déposé avec succès</p>
             <p className="text-sm text-muted-foreground">Votre pièce d'identité est en cours de vérification par notre équipe.</p>
             <button
+              onClick={handleViewDocument}
+              disabled={loadingView}
+              className="flex items-center gap-1.5 text-sm text-primary hover:underline mt-1 disabled:opacity-50"
+            >
+              {loadingView ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ExternalLink className="w-3.5 h-3.5" />}
+              Voir mon document déposé
+            </button>
+            <button
               onClick={() => { setUploaded(false); setFile(null); setPreview(null); }}
-              className="text-sm text-primary hover:underline mt-1"
+              className="text-sm text-muted-foreground hover:underline"
             >
               Déposer un nouveau document
             </button>

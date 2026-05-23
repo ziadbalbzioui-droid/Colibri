@@ -3450,6 +3450,7 @@ function AdminIdentite() {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tous" | "en_attente" | "verifie" | "rejete">("en_attente");
+  const [openingDoc, setOpeningDoc] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -3470,6 +3471,22 @@ function AdminIdentite() {
     await supabase.from("profiles").update({ identite_statut: statut }).eq("id", profId);
     setProfs((prev) => prev.map((p) => p.id === profId ? { ...p, identite_statut: statut } : p));
     setUpdating(null);
+  }
+
+  async function openDocument(path: string, profId: string) {
+    setOpeningDoc(profId);
+    try {
+      const { data: blob, error } = await supabase.storage
+        .from("documents")
+        .download(path);
+      if (error) throw error;
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+    } catch {
+      alert("Impossible d'ouvrir le document.");
+    } finally {
+      setOpeningDoc(null);
+    }
   }
 
   const filtered = profs.filter((p) => {
@@ -3544,10 +3561,13 @@ function AdminIdentite() {
                       <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${st.bg}`}>{st.label}</span>
                     </td>
                     <td className={TD}>
-                      <a href={p.carte_identite_url} target="_blank" rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-xs text-primary hover:underline font-medium">
-                        <ExternalLink className="w-3 h-3" /> Voir le document
-                      </a>
+                      <button
+                        onClick={() => openDocument(p.carte_identite_url, p.id)}
+                        disabled={openingDoc === p.id}
+                        className="flex items-center gap-1 text-xs text-primary hover:underline font-medium disabled:opacity-50">
+                        {openingDoc === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
+                        Voir le document
+                      </button>
                     </td>
                     <td className={`${TD} font-mono text-xs text-slate-400`}>
                       {new Date(p.created_at).toLocaleDateString("fr-FR")}

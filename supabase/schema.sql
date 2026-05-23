@@ -349,9 +349,17 @@ RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE AS $$
 $$;
 
 -- ─── IDENTITÉ PROFS ──────────────────────────────────────────
+-- Nullable : seuls les profs soumettent une pièce d'identité
 ALTER TABLE public.profiles
-  ADD COLUMN IF NOT EXISTS identite_statut text NOT NULL DEFAULT 'non_soumis'
+  ADD COLUMN IF NOT EXISTS carte_identite_url text;
+
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS identite_statut text
   CHECK (identite_statut IN ('non_soumis', 'en_attente', 'verifie', 'rejete'));
+
+-- Si la colonne existait déjà en NOT NULL, on la rend nullable
+ALTER TABLE public.profiles
+  ALTER COLUMN identite_statut DROP NOT NULL;
 
 -- ─── DÉNORMALISATION prof_id sur parent_eleve ────────────────
 ALTER TABLE public.parent_eleve

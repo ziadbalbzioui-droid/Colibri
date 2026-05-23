@@ -68,11 +68,28 @@ export function ParentGuard() {
 
 /** Protects /admin routes (Admin only) */
 export function AdminGuard() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, signOut } = useAuth();
 
   if (loading) return <LoadingGuard loading>{null}</LoadingGuard>;
   if (!user) return <Navigate to="/" replace />;
-  if (!profile) return <LoadingGuard loading>{null}</LoadingGuard>;
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-red-50 text-red-600 p-4">
+        <h1 className="text-2xl font-bold mb-2">Profil admin introuvable</h1>
+        <p className="mb-4 text-sm text-center max-w-sm">
+          Votre profil n'a pas pu être chargé. Vérifiez la console pour l'erreur exacte,
+          puis reconnectez-vous.
+        </p>
+        <button
+          onClick={() => signOut().then(() => window.location.href = "/")}
+          className="bg-red-600 text-white px-5 py-2.5 rounded-lg font-semibold"
+        >
+          Se déconnecter et réessayer
+        </button>
+      </div>
+    );
+  }
 
   if (profile.role !== "admin") return <Navigate to="/" replace />;
 

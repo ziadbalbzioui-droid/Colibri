@@ -4,6 +4,7 @@ import { Menu } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { SiretBanner } from "./SiretBanner";
 import { IbanBanner } from "./IbanBanner";
+import { IdentiteBanner } from "./IdentiteBanner";
 import logo from "@/assets/colibri.svg";
 
 export function Layout() {
@@ -31,6 +32,7 @@ export function Layout() {
       <div className="flex-1 flex flex-col min-w-0 overflow-auto">
         <SiretBanner />
         <IbanBanner />
+        <IdentiteBanner />
         <main className="flex-1 px-4 pt-18 pb-8 md:pt-8 md:px-8 max-w-[1400px] w-full mx-auto">
           <Outlet />
         </main>

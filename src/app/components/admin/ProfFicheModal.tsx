@@ -31,6 +31,7 @@ export function ProfFicheModal({ prof, onClose }: { prof: any; onClose: () => vo
   const [ecoles, setEcoles] = useState<string[]>([]);
   const [identiteStatut, setIdentiteStatut] = useState<string>(prof.identite_statut ?? "non_soumis");
   const [updatingIdentite, setUpdatingIdentite] = useState(false);
+  const [openingDoc, setOpeningDoc] = useState(false);
 
   useEffect(() => {
     supabase.from("ecoles").select("nom").eq("active", true).order("ordre")
@@ -42,6 +43,23 @@ export function ProfFicheModal({ prof, onClose }: { prof: any; onClose: () => vo
     await supabase.from("profiles").update({ identite_statut: statut }).eq("id", prof.id);
     setIdentiteStatut(statut);
     setUpdatingIdentite(false);
+  }
+
+  async function openDocument() {
+    if (!prof.carte_identite_url) return;
+    setOpeningDoc(true);
+    try {
+      const { data: blob, error } = await supabase.storage
+        .from("documents")
+        .download(prof.carte_identite_url);
+      if (error) throw error;
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+    } catch {
+      alert("Impossible d'ouvrir le document.");
+    } finally {
+      setOpeningDoc(false);
+    }
   }
 
   async function saveEtab() {
@@ -118,10 +136,13 @@ export function ProfFicheModal({ prof, onClose }: { prof: any; onClose: () => vo
             </div>
             {prof.carte_identite_url && (
               <div className="flex items-center gap-2 mt-2 flex-wrap">
-                <a href={prof.carte_identite_url} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-xs text-primary hover:underline font-medium">
-                  <ExternalLink className="w-3 h-3" /> Voir la pièce d'identité
-                </a>
+                <button
+                  onClick={openDocument}
+                  disabled={openingDoc}
+                  className="flex items-center gap-1 text-xs text-primary hover:underline font-medium disabled:opacity-50">
+                  {openingDoc ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
+                  Voir la pièce d'identité
+                </button>
                 {identiteStatut !== "verifie" && (
                   <button onClick={() => setIdentite("verifie")} disabled={updatingIdentite}
                     className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-50">
