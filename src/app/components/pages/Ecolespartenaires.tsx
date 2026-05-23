@@ -2,63 +2,41 @@ import { useNavigate, Link } from "react-router";
 import { ShieldCheck, FileSearch, UserCheck } from "lucide-react";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
 
-const SCHOOLS = [
-  {
-    name: "Polytechnique (X)",
-    label: "Ingénierie & Sciences",
-    description: "L'école d'ingénieurs la plus prestigieuse de France. Un niveau en mathématiques et en physique inégalé pour un accompagnement d'élite.",
-    tag: "Excellence Scientifique",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/POLYTECHNIQUE-IP_PARIS.png/250px-POLYTECHNIQUE-IP_PARIS.png"
-  },
-  {
-    name: "ENS Ulm",
-    label: "Sciences & Humanités",
-    description: "Le temple de la recherche et du savoir. Nos professeurs normaliens offrent une pédagogie exceptionnelle et une profondeur de réflexion unique.",
-    tag: "Excellence Académique",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Logo_%C3%89cole_normale_sup%C3%A9rieure_-_PSL_%28ENS-PSL%29.svg/250px-Logo_%C3%89cole_normale_sup%C3%A9rieure_-_PSL_%28ENS-PSL%29.svg.png"
-  },
-  {
-    name: "Mines Paris - PSL",
-    label: "Ingénierie & Sciences",
-    description: "La référence de l'excellence scientifique française. Nos professeurs issus des Mines garantissent une maîtrise absolue des mathématiques et une méthodologie de travail rigoureuse.",
-    tag: "Excellence Scientifique",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Logo_Mines_Paris_-_PSL.png/330px-Logo_Mines_Paris_-_PSL.png"
-  },
-  {
-    name: "HEC Paris",
-    label: "Management & Stratégie",
-    description: "Première école de commerce d'Europe. Ces professeurs transmettent l'exigence des classes préparatoires et une capacité de synthèse indispensable pour les examens.",
-    tag: "Rigueur Académique",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/HEC_Paris.svg/250px-HEC_Paris.svg.png"
-  },
-  {
-    name: "ESSEC Business School",
-    label: "Innovation & Sciences Humaines",
-    description: "Institution pionnière de l'élite française. Un profil de professeurs capables d'allier rigueur académique et ouverture d'esprit pour redonner confiance à l'élève.",
-    tag: "Pédagogie Avancée",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Logo_essec2.svg/250px-Logo_essec2.svg.png"
-  },
-  {
-    name: "CentraleSupélec",
-    label: "Sciences & Technologie",
-    description: "Le fer de lance de l'innovation technologique. Des professeurs experts pour débloquer les matières scientifiques les plus complexes avec clarté et précision.",
-    tag: "Expertise Technique",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/LogoCS.png/250px-LogoCS.png"
-  },
-  {
-    name: "ENS Paris-Saclay",
-    label: "Sciences & Ingénierie",
-    description: "L'excellence dans les sciences appliquées et fondamentales. Une approche rigoureuse pour exceller dans les matières scientifiques.",
-    tag: "Rigueur Scientifique",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Logo_Universit%C3%A9_Paris-Saclay_%28ComUE%29.svg/250px-Logo_Universit%C3%A9_Paris-Saclay_%28ComUE%29.svg.png"
-  },
-  {
-    name: "Dauphine - PSL",
-    label: "Finance & Management",
-    description: "L'université d'excellence en économie et gestion. Une expertise pointue pour les matières quantitatives et les sciences sociales.",
-    tag: "Expertise Économique",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Dauphine_logo_2019_-_Bleu.png/250px-Dauphine_logo_2019_-_Bleu.png"
-  }
+const SCHOOLS: { name: string; logo: string }[] = [
+  { name: "École Polytechnique (X)",                  logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/POLYTECHNIQUE-IP_PARIS.png/250px-POLYTECHNIQUE-IP_PARIS.png" },
+  { name: "Mines Paris - PSL",                        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Logo_Mines_Paris_-_PSL.png/330px-Logo_Mines_Paris_-_PSL.png" },
+  { name: "École des Ponts ParisTech",                logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Logo_Ecole_des_Ponts_ParisTech.svg/250px-Logo_Ecole_des_Ponts_ParisTech.svg.png" },
+  { name: "CentraleSupélec",                          logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/LogoCS.png/250px-LogoCS.png" },
+  { name: "Télécom Paris",                            logo: "https://upload.wikimedia.org/wikipedia/fr/thumb/d/d9/Logo_T%C3%A9l%C3%A9com_ParisTech.svg/250px-Logo_T%C3%A9l%C3%A9com_ParisTech.svg.png" },
+  { name: "ISAE-SUPAERO",                             logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Isae-logo-groupe.jpg/250px-Isae-logo-groupe.jpg" },
+  { name: "ENSAE Paris",                              logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/LOGO-ENSAE-2.png/250px-LOGO-ENSAE-2.png" },
+  { name: "ENSTA Paris",                              logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Logo_ENSTA_Paris.jpg/250px-Logo_ENSTA_Paris.jpg" },
+  { name: "Arts et Métiers (ENSAM)",                  logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Logo_Arts_et_M%C3%A9tiers.svg/250px-Logo_Arts_et_M%C3%A9tiers.svg.png" },
+  { name: "École Centrale de Lyon",                   logo: "https://upload.wikimedia.org/wikipedia/fr/thumb/a/a2/Logo_Centrale_Lyon.png/250px-Logo_Centrale_Lyon.png" },
+  { name: "École Centrale de Nantes",                 logo: "https://upload.wikimedia.org/wikipedia/en/thumb/a/ac/Centrale_Nantes_Logo.svg/250px-Centrale_Nantes_Logo.svg.png" },
+  { name: "École Centrale de Lille",                  logo: "https://upload.wikimedia.org/wikipedia/en/thumb/b/b0/%C3%89cole_centrale_de_Lille.png/250px-%C3%89cole_centrale_de_Lille.png" },
+  { name: "École Centrale de Méditerranée (Marseille)", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Logo_ECM_BLEU_rect_2018.png/250px-Logo_ECM_BLEU_rect_2018.png" },
+  { name: "Mines Nancy",                              logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Logo_Mines_Nancy.svg/250px-Logo_Mines_Nancy.svg.png" },
+  { name: "Mines Saint-Étienne",                      logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Logo_Mines_Saint-%C3%89tienne.svg/250px-Logo_Mines_Saint-%C3%89tienne.svg.png" },
+  { name: "INSA Lyon",                                logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Logo_INSA_Lyon_%282014%29.svg/250px-Logo_INSA_Lyon_%282014%29.svg.png" },
+  { name: "INSA Toulouse",                            logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Logo_INSAToulouse-RVB.jpg/250px-Logo_INSAToulouse-RVB.jpg" },
+  { name: "UTC (Université de Technologie de Compiègne)", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Logo_UTC.png/250px-Logo_UTC.png" },
+  { name: "HEC Paris",                                logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/HEC_Paris.svg/250px-HEC_Paris.svg.png" },
+  { name: "ESSEC Business School",                    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Logo_essec2.svg/250px-Logo_essec2.svg.png" },
+  { name: "ESCP Business School",                     logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/ESCP_LOGO_CMJN.png/250px-ESCP_LOGO_CMJN.png" },
+  { name: "EDHEC Business School",                    logo: "https://upload.wikimedia.org/wikipedia/en/thumb/5/5f/EDHEC_Business_School_Logo.png/250px-EDHEC_Business_School_Logo.png" },
+  { name: "emlyon business school",                   logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Logo_emlyon_2021.png/250px-Logo_emlyon_2021.png" },
+  { name: "ENS Ulm",                                  logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Logo_%C3%89cole_normale_sup%C3%A9rieure_-_PSL_%28ENS-PSL%29.svg/250px-Logo_%C3%89cole_normale_sup%C3%A9rieure_-_PSL_%28ENS-PSL%29.svg.png" },
+  { name: "ENS de Lyon",                              logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Logo_ENS_de_Lyon_2010.png/250px-Logo_ENS_de_Lyon_2010.png" },
+  { name: "ENS Paris-Saclay",                         logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Logo_Universit%C3%A9_Paris-Saclay_%28ComUE%29.svg/250px-Logo_Universit%C3%A9_Paris-Saclay_%28ComUE%29.svg.png" },
+  { name: "ENS Rennes",                               logo: "https://upload.wikimedia.org/wikipedia/en/thumb/e/e8/%C3%89cole_normale_sup%C3%A9rieure_de_Rennes.png/250px-%C3%89cole_normale_sup%C3%A9rieure_de_Rennes.png" },
+  { name: "Sciences Po Paris",                        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Logo_Sciences_Po.svg/250px-Logo_Sciences_Po.svg.png" },
+  { name: "Réseau Sciences Po (IEP de province)",     logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Logo_Sciences_Po.svg/250px-Logo_Sciences_Po.svg.png" },
+  { name: "Université Paris Dauphine - PSL",          logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Dauphine_logo_2019_-_Bleu.png/250px-Dauphine_logo_2019_-_Bleu.png" },
+  { name: "Sorbonne Université (Sciences / Lettres)", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Logo_of_Sorbonne_University.svg/250px-Logo_of_Sorbonne_University.svg.png" },
+  { name: "Université Paris 1 Panthéon-Sorbonne",    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Logo_Universit%C3%A9_Paris_1_Panth%C3%A9on-Sorbonne_2024.svg/250px-Logo_Universit%C3%A9_Paris_1_Panth%C3%A9on-Sorbonne_2024.svg.png" },
+  { name: "Université Paris-Panthéon-Assas",         logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Logo_Panth%C3%A9on-Assas.svg/250px-Logo_Panth%C3%A9on-Assas.svg.png" },
+  { name: "EFREI",                                    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Logo_Efrei_2022.svg/250px-Logo_Efrei_2022.svg.png" },
 ];
 
 export function EcolesPartenaires() {

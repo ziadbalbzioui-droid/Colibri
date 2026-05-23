@@ -4,9 +4,9 @@ import { useNavigate, Link } from "react-router";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
 import { useGrilleCommission, getTauxBrutProf, type GrilleRow } from "../../../lib/hooks/useGrilleCommission";
 import { 
-  Calculator, 
-  TrendingUp, 
-  ShieldCheck, 
+  Calculator,
+  TrendingUp,
+  ShieldCheck,
   Wallet,
   ArrowRight,
   PiggyBank,
@@ -14,7 +14,9 @@ import {
   Sparkles,
   Plus,
   Trash2,
-  Info
+  Info,
+  ChevronDown,
+  Mail
 } from "lucide-react";
 
 const fmt2 = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -43,6 +45,7 @@ function NetSimulator({ grille }: { grille: GrilleRow[] }) {
   const [prixRaw, setPrixRaw] = useState("30");
   const [tranche, setTranche] = useState<"VLF" | "11" | "30" | "41">("VLF");
   const [showInfo, setShowInfo] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const ACRE = 0.106;
   const tauxBrut = getTauxBrutProf(grille, prix);
@@ -169,7 +172,7 @@ function NetSimulator({ grille }: { grille: GrilleRow[] }) {
   };
 
   return (
-    <section className="px-6 pb-16 max-w-6xl mx-auto">
+    <section id="simulateur-impots" className="px-6 pb-16 max-w-6xl mx-auto">
       <div className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
 
         {/* Header */}
@@ -255,6 +258,33 @@ function NetSimulator({ grille }: { grille: GrilleRow[] }) {
                 </div>
 
               </div>
+
+              {/* Détails des calculs */}
+              <button
+                onClick={() => setShowDetails(!showDetails)}
+                className="mt-3 flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <span>* détails des calculs</span>
+                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${showDetails ? "rotate-180" : ""}`} />
+              </button>
+              {showDetails && (
+                <div className="mt-2 p-4 bg-slate-50 rounded-xl border border-slate-100 text-xs space-y-3">
+                  <div>
+                    <p className="font-semibold text-slate-600 mb-1">Cotisations sociales — ACRE (10,6 %)</p>
+                    <p className="leading-relaxed text-slate-500">Tout auto-entrepreneur bénéficie de l'ACRE pendant ses 12 premiers mois : cotisations réduites à <strong className="text-slate-600">10,6 %</strong> du brut (contre ~22 % en régime normal).</p>
+                  </div>
+                  <div className="border-t border-slate-200" />
+                  <div>
+                    <p className="font-semibold text-slate-600 mb-1">Abattement forfaitaire 34 % (TMI)</p>
+                    <p className="leading-relaxed text-slate-500">Le fisc applique un abattement de <strong className="text-slate-600">34 %</strong> sur votre CA pour estimer vos charges. L'IR en TMI est donc calculé sur <span className="font-mono bg-slate-200 px-1 rounded text-slate-600">brut × 66 % × TMI</span>.</p>
+                  </div>
+                  <div className="border-t border-slate-200" />
+                  <div>
+                    <p className="font-semibold text-slate-600 mb-1">VLF — Versement Libératoire (2,2 %)</p>
+                    <p className="leading-relaxed text-slate-500">Paiement de l'IR en même temps que les cotisations, à taux fixe de <strong className="text-slate-600">2,2 %</strong> du CA brut. Simple et prévisible. Disponible si revenus N−2 &lt; ~28 000 €.</p>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* AVEC COLIBRI */}
@@ -579,7 +609,34 @@ export function Tarifs() {
           </div>
         </section>
 
+        <div className="flex justify-center py-5">
+          <button
+            onClick={() => document.getElementById("simulateur-impots")?.scrollIntoView({ behavior: "smooth" })}
+            className="flex flex-col items-center gap-1.5 text-slate-400 hover:text-slate-600 transition-colors"
+          >
+            <span className="text-[11px] font-semibold uppercase tracking-[0.1em]">Simulateur de revenu net</span>
+            <ChevronDown className="w-5 h-5 animate-bounce" />
+          </button>
+        </div>
+
         <NetSimulator grille={grille} />
+
+        {/* Contact */}
+        <section className="px-6 pb-16 max-w-6xl mx-auto">
+          <div className="bg-white border border-slate-200 rounded-3xl px-8 py-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-6">
+            <div className="flex-1">
+              <p className="font-bold text-slate-900 text-sm mb-1">Une question sur votre rémunération ?</p>
+              <p className="text-xs text-slate-500 leading-relaxed">Notre équipe répond à toutes vos questions sur les tarifs, les cotisations et le fonctionnement de Colibri.</p>
+            </div>
+            <a
+              href="mailto:contact@colibri-soutien.fr"
+              className="shrink-0 flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all active:scale-95"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              contact@colibri-soutien.fr
+            </a>
+          </div>
+        </section>
 
       </main>
 
