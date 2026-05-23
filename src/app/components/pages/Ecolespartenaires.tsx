@@ -1,6 +1,7 @@
 import { useNavigate, Link } from "react-router";
 import { ShieldCheck, FileSearch, UserCheck } from "lucide-react";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
+import sapLogo from "../../../assets/sap.webp";
 
 const SCHOOLS: { name: string; logo: string }[] = [
   { name: "École Polytechnique (X)",                  logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/POLYTECHNIQUE-IP_PARIS.png/250px-POLYTECHNIQUE-IP_PARIS.png" },
@@ -248,8 +249,11 @@ export function EcolesPartenaires() {
                 <span className="font-bold text-slate-900">Colibri</span>
               </div>
               <div className="flex gap-3 items-center">
-                <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
-                  <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
+                <div className="flex gap-3 items-center">
+                  <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
+                    <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
+                  </div>
+                  <img src={sapLogo} alt="SAP" className="h-8 object-contain opacity-70 hover:opacity-100 transition-all" />
                 </div>
               </div>
             </div>

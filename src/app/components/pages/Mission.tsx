@@ -1,5 +1,6 @@
 import { useNavigate, Link } from "react-router";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
+import sapLogo from "../../../assets/sap.webp";
 import {
   Heart,
   Handshake,
@@ -268,8 +269,11 @@ export function Mission() {
                 <span className="font-bold text-slate-900">Colibri</span>
               </div>
               <div className="flex gap-3 items-center">
-                <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
-                  <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
+                <div className="flex gap-3 items-center">
+                  <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
+                    <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
+                  </div>
+                  <img src={sapLogo} alt="SAP" className="h-8 object-contain opacity-70 hover:opacity-100 transition-all" />
                 </div>
               </div>
             </div>
