@@ -12,17 +12,21 @@ export function getTauxBrutProf(grille: GrilleRow[], tarif_heure: number): numbe
   return match?.taux_brut_prof ?? 1.0;
 }
 
+let _cache: GrilleRow[] | null = null;
+
 export function useGrilleCommission() {
-  const [grille, setGrille] = useState<GrilleRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [grille, setGrille] = useState<GrilleRow[]>(_cache ?? []);
+  const [loading, setLoading] = useState(_cache === null);
 
   useEffect(() => {
+    if (_cache !== null) return;
     supabase
       .from("grille_commission")
       .select("tarif_palier, taux_brut_prof")
       .order("tarif_palier")
       .then(({ data }) => {
-        setGrille(data ?? []);
+        _cache = data ?? [];
+        setGrille(_cache);
         setLoading(false);
       });
   }, []);
