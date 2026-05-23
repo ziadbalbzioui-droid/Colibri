@@ -281,7 +281,7 @@ export function Cours() {
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <span style={{ fontSize: 11, color: "#64748B" }}>{Math.round(tarifH)}€/h · {c.montant}€ famille</span>
-                      <span style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous (brut)</span>
+                      <span style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous</span>
                     </div>
                   </div>
                 );
@@ -319,7 +319,7 @@ export function Cours() {
                           <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, color: "#64748B" }}>{c.duree}</td>
                           <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 12, color: "#94A3B8" }}>{Math.round(tarifH)}€/h</td>
                           <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, color: "#64748B" }}>{c.montant}€ famille</td>
-                          <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, fontWeight: 600, color: "#16A34A" }}>{brutProf}€ pour vous (brut)</td>
+                          <td style={{ padding: "12px 20px", borderTop: "1px solid #F1F5F9", fontSize: 13, fontWeight: 600, color: "#16A34A" }}>{brutProf}€ pour vous</td>
                         </tr>
                       );
                     })}
@@ -377,7 +377,7 @@ export function Cours() {
                         {items.reduce((s, c) => s + c.duree_heures, 0)}h · {items.reduce((s, c) => s + c.montant, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ famille · {items.reduce((s, c) => {
                           const sc3 = c.taux_brut_prof ?? 0;
                           return s + Math.round(c.montant * (sc3 > 1 ? sc3 : getTauxBrutProf(grille, c.duree_heures > 0 ? c.montant / c.duree_heures : 0)));
-                        }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ pour vous (brut)
+                        }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ pour vous
                       </span>
                     </div>
                     {items.map((c) => {
@@ -392,7 +392,7 @@ export function Cours() {
                           </div>
                           <div style={{ display: "flex", justifyContent: "space-between" }}>
                             <span style={{ fontSize: 11, color: "#94A3B8" }}>{Math.round(tarifH)}€/h</span>
-                            <span style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous (brut)</span>
+                            <span style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous</span>
                           </div>
                         </div>
                       );
@@ -406,7 +406,7 @@ export function Cours() {
                   <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>{recapModal.coursList.reduce((s, c) => s + c.montant, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ fontWeight: 700, color: "#0F172A" }}>Pour vous (brut)</span>
+                  <span style={{ fontWeight: 700, color: "#0F172A" }}>Pour vous</span>
                   <span style={{ fontWeight: 700, color: "#16A34A" }}>{recapModal.coursList.reduce((s, c) => {
                     const sc5 = c.taux_brut_prof ?? 0;
                     return s + Math.round(c.montant * (sc5 > 1 ? sc5 : getTauxBrutProf(grille, c.duree_heures > 0 ? c.montant / c.duree_heures : 0)));
@@ -533,7 +533,7 @@ export function Cours() {
                         <span style={{ fontWeight: 700 }}>{montantFamille.toFixed(2)} €</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                        <span style={{ color: "#059669" }}>Pour vous (brut)</span>
+                        <span style={{ color: "#059669" }}>Pour vous</span>
                         <span style={{ fontWeight: 700, color: "#059669" }}>{brutProf} €</span>
                       </div>
                     </div>

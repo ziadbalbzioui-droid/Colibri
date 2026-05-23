@@ -279,7 +279,7 @@ export function Dashboard() {
           <div style={{ position: "absolute", top: -30, right: -30, width: 240, height: 240, borderRadius: "50%", background: "radial-gradient(circle,rgba(46,107,234,.12),transparent 65%)" }} />
           <div style={{ position: "relative" }}>
             <div style={{ ...S.eyebrow, display: "flex", alignItems: "center", gap: 6, marginBottom: 12, color: "#1E3A8A" }}>
-              <Euro className="w-3 h-3 text-blue-600" /> Revenu du mois (brut)
+              <Euro className="w-3 h-3 text-blue-600" /> Revenu du mois
             </div>
             <div style={{ ...S.serif, fontSize: 88, fontWeight: 400, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: "#0F172A" }}>
               {brutThisMonth.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}<span style={{ fontSize: 40, marginLeft: 4 }}>€</span>
@@ -342,7 +342,7 @@ export function Dashboard() {
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2 }}>
                         <div style={{ fontSize: 11, color: "#64748B" }}>{new Date(c.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {Math.round(tarifH)}€/h · {c.duree}</div>
-                        <div style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous (brut)</div>
+                        <div style={{ fontSize: 11, color: "#16A34A" }}>{brutProf}€ pour vous</div>
                       </div>
                     </div>
                   );
@@ -351,7 +351,7 @@ export function Dashboard() {
                   {recentCours.length} séances récentes — {recentCours.reduce((a: number, r: CoursRow) => a + r.montant, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ famille · <span style={{ color: "#16A34A" }}>{recentCours.reduce((a: number, r: CoursRow) => {
                     const s = r.taux_brut_prof ?? 0;
                     return a + Math.round(r.montant * (s > 1 ? s : getTauxBrutProf(grille, r.duree_heures > 0 ? r.montant / r.duree_heures : 0)));
-                  }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ pour vous (brut)</span>
+                  }, 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ pour vous</span>
                 </p>
               </>
             )}
@@ -380,7 +380,7 @@ export function Dashboard() {
                     <div style={{ fontSize: 13, fontWeight: 700, marginTop: 8, marginBottom: 2, color: "#0F172A" }}>{e.nom.split(" ")[0]}</div>
                     <div style={{ fontSize: 11, color: "#64748B", marginBottom: 8 }}>{e.niveau}</div>
                     <div style={{ fontSize: 11, color: "#94A3B8", marginBottom: 2 }}>{totalPaye.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ famille</div>
-                    <div style={{ ...S.serif, fontSize: 18, color: "#16A34A" }}>{netTotal.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ <span style={{ fontSize: 10, fontFamily: "inherit", color: "#64748B" }}>pour vous (brut)</span></div>
+                    <div style={{ ...S.serif, fontSize: 18, color: "#16A34A" }}>{netTotal.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}€ <span style={{ fontSize: 10, fontFamily: "inherit", color: "#64748B" }}>pour vous</span></div>
                     {e.statut === "en pause" && <span style={{ ...S.badge("#FFFBEB", "#92400E"), marginTop: 6 }}>Relancer</span>}
                   </div>
                 );
@@ -462,7 +462,7 @@ export function Dashboard() {
                         <span style={{ fontWeight: 700 }}>{montantFamille.toFixed(2)} €</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                        <span style={{ color: "#059669" }}>Pour vous (brut)</span>
+                        <span style={{ color: "#059669" }}>Pour vous</span>
                         <span style={{ fontWeight: 700, color: "#059669" }}>{brutProf} €</span>
                       </div>
                     </div>
@@ -500,7 +500,7 @@ export function Dashboard() {
                     const taux = getTauxBrutProf(grille, eleveForm.tarif_heure);
                     const brutH = Math.round(eleveForm.tarif_heure * taux);
                     return taux > 1
-                      ? <p style={{ fontSize: 11, color: "#6366F1", marginTop: 5 }}>vous toucherez {brutH}€/h (brut)</p>
+                      ? <p style={{ fontSize: 11, color: "#6366F1", marginTop: 5 }}>vous toucherez {brutH}€/h</p>
                       : null;
                   })()}
                 </div>
