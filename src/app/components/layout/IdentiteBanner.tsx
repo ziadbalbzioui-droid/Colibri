@@ -23,7 +23,7 @@ export function IdentiteBanner() {
             Déposez votre pièce d'identité pour débloquer les paiements.
           </p>
           <button
-            onClick={() => navigate("/app/profil/carte-identite")}
+            onClick={() => navigate("/app/profil/identite")}
             className="shrink-0 px-3 py-1 text-xs font-semibold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
           >
             Vérifier mon identité
@@ -50,7 +50,7 @@ export function IdentiteBanner() {
             Votre pièce d'identité n'a pas été acceptée. Déposez un nouveau document.
           </p>
           <button
-            onClick={() => navigate("/app/profil/carte-identite")}
+            onClick={() => navigate("/app/profil/identite")}
             className="shrink-0 px-3 py-1 text-xs font-semibold bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
           >
             Redéposer
