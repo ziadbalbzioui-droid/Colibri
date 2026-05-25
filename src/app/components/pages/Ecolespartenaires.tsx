@@ -217,7 +217,7 @@ export function EcolesPartenaires() {
                 </div>
                 <h4 className="font-bold text-slate-900 text-lg mb-3">Sécurité et Légalité</h4>
                 <p className="text-slate-500 text-sm leading-relaxed">
-                  Nous demandons un extrait de casier judiciaire vierge, ainsi que qu'un document d'identité des professeurs.
+                  Nous demandons un document d'identité des professeurs.
                 </p>
               </div>
 

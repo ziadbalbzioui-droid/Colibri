@@ -291,20 +291,6 @@ export function Profil() {
               <button onClick={() => navigate("/app/profil/identite")} style={{ ...S.btnPrimary, fontSize: 12 }}>Déposer le document</button>
             )}
           </div>
-          <div style={{ marginBottom: 14 }}>
-            <label style={S.label}>Extrait de casier judiciaire</label>
-            {profile.casier_judiciaire_url ? (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#ECFDF5", border: "1px solid #BBF7D0", borderRadius: 10, fontSize: 13 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <CheckCircle2 style={{ width: 16, height: 16, color: "#059669" }} />
-                  <span style={{ color: "#059669", fontWeight: 600 }}>Document déposé — en cours de vérification</span>
-                </div>
-                <button onClick={() => navigate("/app/profil/casier")} style={{ fontSize: 11, color: "#059669", background: "none", border: "none", cursor: "pointer" }}>Modifier</button>
-              </div>
-            ) : (
-              <button onClick={() => navigate("/app/profil/casier")} style={{ ...S.btnPrimary, fontSize: 12 }}>Déposer le document</button>
-            )}
-          </div>
           <div>
             <label style={S.label}>Adresse postale</label>
             <input style={S.input} value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} placeholder="12 rue de la Paix, 75001 Paris" />

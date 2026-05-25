@@ -30,6 +30,7 @@ export function ProfFicheModal({ prof, onClose }: { prof: any; onClose: () => vo
   const [savingEtab, setSavingEtab] = useState(false);
   const [ecoles, setEcoles] = useState<string[]>([]);
   const [identiteStatut, setIdentiteStatut] = useState<string>(prof.identite_statut ?? "non_soumis");
+  const [carteUrl, setCarteUrl] = useState<string | null>(prof.carte_identite_url ?? null);
   const [updatingIdentite, setUpdatingIdentite] = useState(false);
   const [openingDoc, setOpeningDoc] = useState(false);
 
@@ -40,18 +41,35 @@ export function ProfFicheModal({ prof, onClose }: { prof: any; onClose: () => vo
 
   async function setIdentite(statut: string) {
     setUpdatingIdentite(true);
-    await supabase.from("profiles").update({ identite_statut: statut }).eq("id", prof.id);
-    setIdentiteStatut(statut);
-    setUpdatingIdentite(false);
+    const decided = statut === "verifie" || statut === "rejete";
+    try {
+      // RGPD : on supprime la pièce d'identité AVANT de valider la décision.
+      // Si la suppression échoue, la décision n'est pas enregistrée.
+      if (decided && carteUrl) {
+        const { error: rmError } = await supabase.storage.from("documents").remove([carteUrl]);
+        if (rmError) throw rmError;
+      }
+      const { error: updError } = await supabase
+        .from("profiles")
+        .update(decided ? { identite_statut: statut, carte_identite_url: null } : { identite_statut: statut })
+        .eq("id", prof.id);
+      if (updError) throw updError;
+      if (decided) setCarteUrl(null);
+      setIdentiteStatut(statut);
+    } catch {
+      alert("Impossible de finaliser : la pièce d'identité n'a pas pu être supprimée. La décision n'a pas été enregistrée, réessayez.");
+    } finally {
+      setUpdatingIdentite(false);
+    }
   }
 
   async function openDocument() {
-    if (!prof.carte_identite_url) return;
+    if (!carteUrl) return;
     setOpeningDoc(true);
     try {
       const { data: blob, error } = await supabase.storage
         .from("documents")
-        .download(prof.carte_identite_url);
+        .download(carteUrl);
       if (error) throw error;
       const url = URL.createObjectURL(blob);
       window.open(url, "_blank");
@@ -134,7 +152,7 @@ export function ProfFicheModal({ prof, onClose }: { prof: any; onClose: () => vo
               {identiteStatut === "en_attente" && <span className="text-xs font-semibold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> Identité en attente</span>}
               {identiteStatut === "rejete"     && <span className="text-xs font-semibold bg-red-100 text-red-700 px-2 py-0.5 rounded-full flex items-center gap-1"><ShieldX className="w-3 h-3" /> Identité rejetée</span>}
             </div>
-            {prof.carte_identite_url && (
+            {carteUrl && (
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 <button
                   onClick={openDocument}

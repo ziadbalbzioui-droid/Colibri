@@ -20,7 +20,6 @@ import { Aide } from "./components/app/Aide";
 import { GuideStatutAutoEntrepreneur } from "./components/app/GuideStatutAutoEntrepreneur";
 import { GuideACRE } from "./components/app/GuideACRE";
 import { GuideDeclarationURSSAF } from "./components/app/GuideDeclarationURSSAF";
-import { CasierJudiciaire } from "./components/app/CasierJudiciaire";
 import { CarteIdentite } from "./components/app/CarteIdentite";
 import { ParentDashboard } from "./components/parent/ParentDashboard";
 import { ParentCours } from "./components/parent/ParentCours";
@@ -76,7 +75,6 @@ export const router = createBrowserRouter([
               { path: "paps", Component: Paps },
               { path: "factures", Component: Factures },
               { path: "profil", Component: Profil },
-              { path: "profil/casier", Component: CasierJudiciaire },
               { path: "profil/identite", Component: CarteIdentite },
               { path: "parrainage", Component: Parrainage },
               { path: "aide", Component: Aide },

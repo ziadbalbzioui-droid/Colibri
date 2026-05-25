@@ -3458,7 +3458,7 @@ function AdminIdentite() {
       .from("profiles")
       .select("id, prenom, nom, email, carte_identite_url, identite_statut, created_at")
       .eq("role", "prof")
-      .not("carte_identite_url", "is", null)
+      .in("identite_statut", ["en_attente", "verifie", "rejete"])
       .order("created_at", { ascending: false });
     setProfs(data ?? []);
     setLoading(false);
@@ -3466,11 +3466,29 @@ function AdminIdentite() {
 
   useEffect(() => { load(); }, []);
 
-  async function setStatut(profId: string, statut: string) {
+  async function setStatut(profId: string, statut: string, cartePath?: string | null) {
     setUpdating(profId);
-    await supabase.from("profiles").update({ identite_statut: statut }).eq("id", profId);
-    setProfs((prev) => prev.map((p) => p.id === profId ? { ...p, identite_statut: statut } : p));
-    setUpdating(null);
+    const decided = statut === "verifie" || statut === "rejete";
+    try {
+      // RGPD : on supprime la pièce d'identité AVANT de valider la décision.
+      // Si la suppression échoue, la décision n'est pas enregistrée.
+      if (decided && cartePath) {
+        const { error: rmError } = await supabase.storage.from("documents").remove([cartePath]);
+        if (rmError) throw rmError;
+      }
+      const { error: updError } = await supabase
+        .from("profiles")
+        .update(decided ? { identite_statut: statut, carte_identite_url: null } : { identite_statut: statut })
+        .eq("id", profId);
+      if (updError) throw updError;
+      setProfs((prev) => prev.map((p) => p.id === profId
+        ? { ...p, identite_statut: statut, carte_identite_url: decided ? null : p.carte_identite_url }
+        : p));
+    } catch {
+      alert("Impossible de finaliser : la pièce d'identité n'a pas pu être supprimée. La décision n'a pas été enregistrée, réessayez.");
+    } finally {
+      setUpdating(null);
+    }
   }
 
   async function openDocument(path: string, profId: string) {
@@ -3561,13 +3579,17 @@ function AdminIdentite() {
                       <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${st.bg}`}>{st.label}</span>
                     </td>
                     <td className={TD}>
-                      <button
-                        onClick={() => openDocument(p.carte_identite_url, p.id)}
-                        disabled={openingDoc === p.id}
-                        className="flex items-center gap-1 text-xs text-primary hover:underline font-medium disabled:opacity-50">
-                        {openingDoc === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
-                        Voir le document
-                      </button>
+                      {p.carte_identite_url ? (
+                        <button
+                          onClick={() => openDocument(p.carte_identite_url, p.id)}
+                          disabled={openingDoc === p.id}
+                          className="flex items-center gap-1 text-xs text-primary hover:underline font-medium disabled:opacity-50">
+                          {openingDoc === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
+                          Voir le document
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-400 italic">Document supprimé (RGPD)</span>
+                      )}
                     </td>
                     <td className={`${TD} font-mono text-xs text-slate-400`}>
                       {new Date(p.created_at).toLocaleDateString("fr-FR")}
@@ -3576,7 +3598,7 @@ function AdminIdentite() {
                       <div className="flex gap-1.5">
                         {p.identite_statut !== "verifie" && (
                           <button
-                            onClick={() => setStatut(p.id, "verifie")}
+                            onClick={() => setStatut(p.id, "verifie", p.carte_identite_url)}
                             disabled={isUpdating}
                             className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-50">
                             {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Vérifier
@@ -3584,7 +3606,7 @@ function AdminIdentite() {
                         )}
                         {p.identite_statut !== "rejete" && (
                           <button
-                            onClick={() => setStatut(p.id, "rejete")}
+                            onClick={() => setStatut(p.id, "rejete", p.carte_identite_url)}
                             disabled={isUpdating}
                             className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50">
                             {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />} Rejeter

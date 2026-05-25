@@ -107,8 +107,8 @@ function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
     },
     {
       key: "competence", checked: competence, set: setCompetence,
-      label: "Je certifie détenir les compétences requises pour enseigner et disposer d'un extrait de casier judiciaire (B3) vierge",
-      info: "La loi impose que toute personne travaillant auprès de mineurs dispose d'un casier judiciaire B3 vierge. Cette attestation sur l'honneur vous engage personnellement.",
+      label: "Je certifie détenir les compétences requises pour enseigner les matières que je propose",
+      info: "Cette attestation sur l'honneur vous engage personnellement quant à votre capacité à enseigner les matières concernées.",
     },
   ];
 
