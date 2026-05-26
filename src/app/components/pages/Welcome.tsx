@@ -11,6 +11,7 @@ import {
 import { useAuth } from "../../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
+import sapLogo from "../../../assets/sap.webp";
 
 type Role = "prof" | "parent" | null;
 type AuthMode = "connexion" | "inscription";
@@ -381,8 +382,8 @@ export function Welcome() {
                       <TrendingUp className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-slate-900 text-[15px]">Rémunération +40%</h3>
-                      <p className="text-[13px] text-slate-600 mt-1.5 leading-relaxed">Nos professeurs gagnent jusqu'à 40% de plus que lorsqu'ils ne déclarent pas grâce au dispositif de service à la personne.</p>
+                      <h3 className="font-bold text-slate-900 text-[15px]">Rémunération +90%</h3>
+                      <p className="text-[13px] text-slate-600 mt-1.5 leading-relaxed">Nos professeurs gagnent jusqu'à 90% de plus en moyenne que lorsqu'ils ne déclarent pas grâce au dispositif de service à la personne.</p>
                     </div>
                   </div>
 
@@ -724,6 +725,9 @@ export function Welcome() {
                   <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
                     <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
                   </div>
+                  <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-lg border border-slate-200 opacity-70 hover:opacity-100 transition-all">
+                    <img src={sapLogo} alt="SAP" className="h-5 object-contain" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -740,8 +744,8 @@ export function Welcome() {
               <h4 className="font-semibold text-slate-900 mb-4 text-sm">Ressources</h4>
               <ul className="space-y-3 text-sm text-slate-500">
                 <li><Link to="/mission" className="hover:text-[#0052D4] transition-colors">Notre mission</Link></li>
-                <li><a href="#" className="hover:text-[#0052D4] transition-colors">Espace Professeur</a></li>
-                <li><a href="#" className="hover:text-[#0052D4] transition-colors">Espace Parent</a></li>
+                <li><Link to="/?role=prof" className="hover:text-[#0052D4] transition-colors">Espace Prof</Link></li>
+                <li><Link to="/?role=parent" className="hover:text-[#0052D4] transition-colors">Espace Parent</Link></li>
               </ul>
             </div>
 

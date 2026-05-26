@@ -1,11 +1,9 @@
 import { useNavigate, Link } from "react-router";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
+import sapLogo from "../../../assets/sap.webp";
 import {
   Heart,
-  Handshake,
   Sprout,
-  HeartHandshake,
-  Scale,
   Quote
 } from "lucide-react";
 
@@ -125,11 +123,11 @@ export function Mission() {
               <Sprout className="w-6 h-6 text-blue-600" />
             </div>
             <h1 style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 400, fontSize: "clamp(2.4rem, 6vw, 4rem)", letterSpacing: "-0.02em", color: "#0F172A", lineHeight: 1.15 }}>
-              L'excellence pour tous. <br className="hidden md:block"/>
-              <span style={{ color: "#0052D4" }}>Pas seulement pour quelques-uns.</span>
+              Démocratiser les cours particuliers <br className="hidden md:block"/>
+              <span style={{ color: "#0052D4" }}>pour tous les budgets.</span>
             </h1>
             <p className="text-lg md:text-xl text-slate-500 max-w-3xl mx-auto font-medium leading-relaxed">
-              Chez Colibri, nous croyons que chaque enfant mérite d'être accompagné par les meilleurs, quels que soient les revenus de ses parents. Notre mission est de briser la barrière financière du soutien scolaire d'élite.
+              Chez Colibri, nous croyons que les étudiants des grands établissements ont beaucoup à transmettre : des connaissances solides, des méthodes de travail efficaces et une expérience encore récente du parcours scolaire. Notre mission est de rendre <span className="text-blue-600 font-semibold">cette richesse accessible au plus grand nombre</span>, y compris aux familles disposant de <span className="text-blue-600 font-semibold">budgets plus modestes</span>.
             </p>
           </div>
         </section>
@@ -139,13 +137,13 @@ export function Mission() {
           <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-16 items-center">
             <div className="space-y-6 order-2 md:order-1">
               <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 leading-tight">
-                L'injustice du système classique.
+                Un système à améliorer.
               </h2>
               <p className="text-slate-600 text-lg leading-relaxed font-medium">
-                Historiquement, faire appel à un étudiant issu d'une prestigieuse Grande École coûtait extrêmement cher. Ces brillants profils facturent logiquement leur expertise à prix d'or sur le marché privé.
+                Aujourd'hui, de nombreux parents soucieux de la réussite scolaire de leurs enfants font appel à des professeurs particuliers, souvent étudiants. Pour beaucoup d'entre eux, ces cours représentent <span className="text-blue-600 font-semibold">une source de revenu essentielle</span>.
               </p>
               <p className="text-slate-600 text-lg leading-relaxed font-medium">
-                Résultat ? Seules les familles les plus aisées pouvaient s'offrir ce niveau d'exigence, creusant ainsi les inégalités scolaires et la fracture sociale dès le plus jeune âge. <strong className="text-[#0052D4]">Nous avons décidé de pirater ce système.</strong>
+                Le modèle actuel présente deux limites majeures : d'un côté, une partie des étudiants enseigne <span className="text-blue-600 font-semibold">sans cadre déclaré</span>, donc sans protection ni cotisation ; de l'autre, les tarifs augmentent sous l'effet de la demande, réservant trop souvent l'accès aux profils les plus prestigieux <span className="text-blue-600 font-semibold">aux familles les plus aisées</span>.
               </p>
             </div>
 
@@ -154,7 +152,7 @@ export function Mission() {
               <div className="relative bg-white/85 backdrop-blur-xl p-10 rounded-[3rem] shadow-[0_8px_32px_rgba(0,0,0,0.05)] border border-blue-100">
                 <Quote className="w-12 h-12 text-blue-300 mb-6" />
                 <p className="text-xl text-slate-900 font-bold leading-snug">
-                  "L'éducation ne devrait jamais être un luxe réservé à une élite financière. Elle est le premier moteur de l'égalité des chances."
+                  "Un cours particulier devrait être valorisant pour l'étudiant, accessible pour la famille, et transparent pour tous."
                 </p>
               </div>
             </div>
@@ -172,61 +170,23 @@ export function Mission() {
               </div>
 
               <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-8">
-                Un modèle économique au service de l'égalité.
+                Un modèle plus protecteur et plus équitable.
               </h2>
 
               <p className="text-lg text-slate-600 leading-relaxed font-medium">
-                Notre modèle économique repose sur un principe de redistribution inédit : la plateforme subventionne directement les mentors qui font le choix de proposer des tarifs abordables. Ainsi, nous permettons aux familles de la classe moyenne et populaire d'accéder aux mêmes tuteurs d'élite que les milieux privilégiés.
+                Notre modèle repose sur une promesse simple : permettre aux étudiants qui donnent des cours de <span className="text-blue-600 font-semibold">gagner davantage, de façon déclarée</span>, sans augmenter le reste à charge des familles grâce à <span className="text-blue-600 font-semibold">l'avance immédiate du crédit d'impôt</span>.
               </p>
               <p className="text-lg text-slate-600 leading-relaxed font-medium mt-4">
-                Plus un professeur facture un tarif accessible pour aider une famille, plus Colibri gonfle sa prime. Le tout, en garantissant à nos étudiants un revenu légal, valorisant et supérieur au marché informel. <strong className="text-[#0052D4]">C'est un cercle vertueux d'entraide.</strong>
+                Pour encourager des tarifs accessibles, Colibri redistribue une part plus importante de sa marge lorsque le prix proposé aux familles est bas. Ainsi, plus un étudiant choisit un tarif abordable, plus sa rémunération est valorisée par la plateforme. Par exemple, un étudiant au taux horaire de <span className="text-blue-600 font-semibold">10€</span> recevra une augmentation brut de <span className="text-blue-600 font-semibold">97%</span> de la part de Colibri, dont les frais de service se limitent alors à <span className="text-blue-600 font-semibold">0,30€</span>. Nous faisons le choix fort de faire supporter la pérennité de Colibri aux étudiants aux tarifs plus élevés, bien qu'ils restent tout de même gagnants.
+              </p>
+              <p className="text-lg text-slate-600 leading-relaxed font-medium mt-4">
+                Cette logique permet de <span className="text-blue-600 font-semibold">limiter la surenchère des prix</span> tout en offrant aux étudiants un cadre légal, protecteur et plus rémunérateur. Nous voulons ainsi encourager davantage d'étudiants à transmettre leurs connaissances, tout en rendant <span className="text-blue-600 font-semibold">l'excellence académique plus accessible</span>.
               </p>
             </div>
           </div>
         </section>
 
-        {/* 4. SECTION 3 : NOS 3 PILIERS */}
-        <section className="py-24 px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl font-extrabold text-slate-900">Les piliers de notre engagement</h2>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-white/85 backdrop-blur-xl p-10 rounded-3xl border border-blue-100 shadow-[0_8px_32px_rgba(0,0,0,0.05)] hover:shadow-[0_12px_40px_rgba(0,82,212,0.1)] hover:-translate-y-1 transition-all duration-300">
-                <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mb-6">
-                  <Handshake className="w-7 h-7 text-blue-600" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-4">Transmettre la réussite</h3>
-                <p className="text-slate-600 font-medium leading-relaxed">
-                  Nos étudiants ne donnent pas qu'un cours. Ils partagent les codes, la méthodologie et l'ambition qui les ont menés au succès, inspirant la génération suivante.
-                </p>
-              </div>
-
-              <div className="bg-white/85 backdrop-blur-xl p-10 rounded-3xl border border-indigo-100 shadow-[0_8px_32px_rgba(0,0,0,0.05)] hover:shadow-[0_12px_40px_rgba(79,70,229,0.1)] hover:-translate-y-1 transition-all duration-300">
-                <div className="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center mb-6">
-                  <HeartHandshake className="w-7 h-7 text-indigo-600" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-4">Justice sociale</h3>
-                <p className="text-slate-600 font-medium leading-relaxed">
-                  En démocratisant les tarifs sans baisser la qualité, nous œuvrons pour que le talent et la motivation de l'élève soient les seuls critères de sa réussite scolaire.
-                </p>
-              </div>
-
-              <div className="bg-white/85 backdrop-blur-xl p-10 rounded-3xl border border-cyan-100 shadow-[0_8px_32px_rgba(0,0,0,0.05)] hover:shadow-[0_12px_40px_rgba(6,182,212,0.1)] hover:-translate-y-1 transition-all duration-300">
-                <div className="w-14 h-14 bg-cyan-100 rounded-2xl flex items-center justify-center mb-6">
-                  <Scale className="w-7 h-7 text-cyan-700" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-4">Rémunération éthique</h3>
-                <p className="text-slate-600 font-medium leading-relaxed">
-                  L'excellence mérite d'être récompensée. Nous garantissons à nos étudiants une rémunération nette parmi les plus hautes du marché, tout en payant leurs cotisations.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. CALL TO ACTION */}
+        {/* 4. CALL TO ACTION */}
         <section className="py-24 px-6 text-center relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-[#0052D4] via-[#4364F7] to-[#4FACFE]"></div>
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-[80px] pointer-events-none"></div>
@@ -272,6 +232,9 @@ export function Mission() {
                   <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
                     <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
                   </div>
+                  <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-lg border border-slate-200 opacity-70 hover:opacity-100 transition-all">
+                    <img src={sapLogo} alt="SAP" className="h-5 object-contain" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -288,8 +251,8 @@ export function Mission() {
               <h4 className="font-semibold text-slate-900 mb-4 text-sm">Ressources</h4>
               <ul className="space-y-3 text-sm text-slate-500">
                 <li><Link to="/mission" className="hover:text-blue-600 transition-colors">Notre mission</Link></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Espace Professeur</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Espace Parent</a></li>
+                <li><Link to="/?role=prof" className="hover:text-blue-600 transition-colors">Espace Prof</Link></li>
+                <li><Link to="/?role=parent" className="hover:text-blue-600 transition-colors">Espace Parent</Link></li>
               </ul>
             </div>
 

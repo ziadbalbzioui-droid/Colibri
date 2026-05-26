@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { ResponsiveSankey } from "@nivo/sankey";
 import { useNavigate, Link } from "react-router";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
+import sapLogo from "../../../assets/sap.webp";
 import { useGrilleCommission, getTauxBrutProf, type GrilleRow } from "../../../lib/hooks/useGrilleCommission";
 import { 
   Calculator,
@@ -47,7 +48,7 @@ function NetSimulator({ grille }: { grille: GrilleRow[] }) {
   const [showInfo, setShowInfo] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
-  const ACRE = 0.106;
+  const ACRE = 0.159;
   const tauxBrut = getTauxBrutProf(grille, prix);
   const brut = prix * tauxBrut;
   const margeColibri = 2 * prix - brut;
@@ -270,8 +271,8 @@ function NetSimulator({ grille }: { grille: GrilleRow[] }) {
               {showDetails && (
                 <div className="mt-2 p-4 bg-slate-50 rounded-xl border border-slate-100 text-xs space-y-3">
                   <div>
-                    <p className="font-semibold text-slate-600 mb-1">Cotisations sociales — ACRE (10,6 %)</p>
-                    <p className="leading-relaxed text-slate-500">Tout auto-entrepreneur bénéficie de l'ACRE pendant ses 12 premiers mois : cotisations réduites à <strong className="text-slate-600">10,6 %</strong> du brut (contre ~22 % en régime normal).</p>
+                    <p className="font-semibold text-slate-600 mb-1">Cotisations sociales — ACRE (15,9 %)</p>
+                    <p className="leading-relaxed text-slate-500">Tout auto-entrepreneur bénéficie de l'ACRE pendant ses 12 premiers mois : cotisations réduites à <strong className="text-slate-600">15,9 %</strong> du brut (contre ~22 % en régime normal).</p>
                   </div>
                   <div className="border-t border-slate-200" />
                   <div>
@@ -466,7 +467,7 @@ export function Tarifs() {
             Grille Tarifaire & Rémunération
           </h1>
           <p className="text-slate-500 font-medium max-w-2xl mx-auto">
-            Comprenez comment l'optimisation fiscale permet d'augmenter votre revenu net légal par rapport au marché informel.
+            Comprenez le mécanisme financier qui permet à Colibri de mieux rémunérer vos cours sans surcoûts pour les parents.
           </p>
         </section>
 
@@ -654,6 +655,9 @@ export function Tarifs() {
                   <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
                     <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
                   </div>
+                  <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-lg border border-slate-200 opacity-70 hover:opacity-100 transition-all">
+                    <img src={sapLogo} alt="SAP" className="h-5 object-contain" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -670,8 +674,8 @@ export function Tarifs() {
               <h4 className="font-semibold text-slate-900 mb-4 text-sm">Ressources</h4>
               <ul className="space-y-3 text-sm text-slate-500">
                 <li><Link to="/mission" className="hover:text-blue-600 transition-colors">Notre mission</Link></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Espace Professeur</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Espace Parent</a></li>
+                <li><Link to="/?role=prof" className="hover:text-blue-600 transition-colors">Espace Prof</Link></li>
+                <li><Link to="/?role=parent" className="hover:text-blue-600 transition-colors">Espace Parent</Link></li>
               </ul>
             </div>
 
@@ -684,7 +688,7 @@ export function Tarifs() {
               </ul>
             </div>
           </div>
-          
+
           <div className="border-t border-slate-200 pt-8 text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-xs text-slate-400">
               © 2026 Colibri SAS. Entreprise de Service à la Personne.

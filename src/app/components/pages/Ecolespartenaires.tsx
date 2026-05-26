@@ -1,6 +1,7 @@
 import { useNavigate, Link } from "react-router";
 import { ShieldCheck, FileSearch, UserCheck } from "lucide-react";
 import urssafBlanc from "../../../assets/Urssaf_BLANC.png";
+import sapLogo from "../../../assets/sap.webp";
 
 const SCHOOLS: { name: string; logo: string }[] = [
   { name: "École Polytechnique (X)",                  logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/POLYTECHNIQUE-IP_PARIS.png/250px-POLYTECHNIQUE-IP_PARIS.png" },
@@ -252,6 +253,9 @@ export function EcolesPartenaires() {
                   <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
                     <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
                   </div>
+                  <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-lg border border-slate-200 opacity-70 hover:opacity-100 transition-all">
+                    <img src={sapLogo} alt="SAP" className="h-5 object-contain" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -268,8 +272,8 @@ export function EcolesPartenaires() {
               <h4 className="font-semibold text-slate-900 mb-4 text-sm">Ressources</h4>
               <ul className="space-y-3 text-sm text-slate-500">
                 <li><Link to="/mission" className="hover:text-blue-600 transition-colors">Notre mission</Link></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Espace Professeur</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Espace Parent</a></li>
+                <li><Link to="/?role=prof" className="hover:text-blue-600 transition-colors">Espace Prof</Link></li>
+                <li><Link to="/?role=parent" className="hover:text-blue-600 transition-colors">Espace Parent</Link></li>
               </ul>
             </div>
 
