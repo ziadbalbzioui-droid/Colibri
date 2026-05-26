@@ -655,9 +655,7 @@ export function Tarifs() {
                   <div className="inline-flex items-center bg-[#1a1a2e] px-3 py-1.5 rounded-lg opacity-70 hover:opacity-100 transition-all">
                     <img src={urssafBlanc} alt="Urssaf" className="h-5 object-contain" />
                   </div>
-                  <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-lg border border-slate-200 opacity-70 hover:opacity-100 transition-all">
-                    <img src={sapLogo} alt="SAP" className="h-5 object-contain" />
-                  </div>
+                  <img src={sapLogo} alt="SAP" className="h-5 object-contain opacity-70 hover:opacity-100 transition-all" />
                 </div>
               </div>
             </div>
