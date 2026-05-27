@@ -112,7 +112,8 @@ export function RecapMensuel() {
         <div className="p-5 border-b border-border">
           <h3>Cours du mois</h3>
         </div>
-        <table className="w-full">
+        <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: "touch" }}>
+        <table className="w-full" style={{ minWidth: 520 }}>
           <thead>
             <tr className="border-b border-border">
               <th className="text-left px-6 py-3 text-muted-foreground" style={{ fontSize: 13, fontWeight: 500 }}>Date</th>
@@ -138,6 +139,7 @@ export function RecapMensuel() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Totaux */}

@@ -260,10 +260,10 @@ export function Dashboard() {
       <div style={{ maxWidth: 1100, margin: "0 auto", opacity: hasSiret ? 1 : 0.5, pointerEvents: hasSiret ? "auto" : "none" }}>
 
         {/* Header */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 36 }}>
+        <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-end" style={{ marginBottom: 36 }}>
           <div>
             <p style={{ ...S.eyebrow, marginBottom: 10 }}>{weekLabel}</p>
-            <h1 style={{ ...S.serif, fontWeight: 400, fontSize: 48, lineHeight: 1.05, letterSpacing: "-.02em", color: "#0F172A" }}>
+            <h1 style={{ ...S.serif, fontWeight: 400, fontSize: "clamp(28px, 6vw, 48px)", lineHeight: 1.1, letterSpacing: "-.02em", color: "#0F172A" }}>
               Bonjour {prenomAffiche}.<br />
               <span style={{ color: "#94A3B8" }}>Voici votre mois, déclaré et en ordre.</span>
             </h1>
@@ -274,15 +274,15 @@ export function Dashboard() {
         </div>
 
         {/* Money hero + Action requise */}
-        <div style={{ display: "grid", gridTemplateColumns: "3fr 2fr", gap: 16, marginBottom: 16, alignItems: "stretch" }}>
+        <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] md:items-stretch" style={{ gap: 16, marginBottom: 16 }}>
         <div style={{ ...S.card, padding: "32px 36px", position: "relative", overflow: "hidden" }}>
           <div style={{ position: "absolute", top: -30, right: -30, width: 240, height: 240, borderRadius: "50%", background: "radial-gradient(circle,rgba(46,107,234,.12),transparent 65%)" }} />
           <div style={{ position: "relative" }}>
             <div style={{ ...S.eyebrow, display: "flex", alignItems: "center", gap: 6, marginBottom: 12, color: "#1E3A8A" }}>
               <Euro className="w-3 h-3 text-blue-600" /> Revenu du mois
             </div>
-            <div style={{ ...S.serif, fontSize: 88, fontWeight: 400, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: "#0F172A" }}>
-              {brutThisMonth.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}<span style={{ fontSize: 40, marginLeft: 4 }}>€</span>
+            <div style={{ ...S.serif, fontSize: "clamp(48px, 12vw, 88px)", fontWeight: 400, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: "#0F172A" }}>
+              {brutThisMonth.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}<span style={{ fontSize: "0.45em", marginLeft: 4 }}>€</span>
             </div>
             <p style={{ marginTop: 12, fontSize: 14, color: "#334155", lineHeight: 1.6, maxWidth: 400 }}>
               Sur <strong>{heuresThisMonth.toFixed(1)}&nbsp;h</strong> de cours déclarés ce mois-ci.
@@ -298,7 +298,7 @@ export function Dashboard() {
         </div>
 
         {/* Actions rapides */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 12, marginBottom: 16 }}>
           {[
             { label: "Déclarer un cours", sub: "Enregistrez une séance en quelques secondes", icon: <Plus style={{ width: 22, height: 22, color: "#2E6BEA" }} />, iconBg: "#EFF6FF", action: () => openModal("cours") },
             { label: "Ajouter un élève", sub: "Intégrez un nouvel élève à votre suivi", icon: <Users style={{ width: 22, height: 22, color: "#16A34A" }} />, iconBg: "#F0FDF4", action: () => openModal("eleve") },

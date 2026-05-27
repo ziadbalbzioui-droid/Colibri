@@ -306,7 +306,8 @@ export function Cours() {
                 <div style={{ padding: "10px 20px", background: "#F8FAFC", borderBottom: "1px solid #E2E8F0" }}>
                   <span style={{ fontWeight: 600, fontSize: 13, color: "#0F172A" }}>{nom}</span>
                 </div>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}>
                   <tbody>
                     {items.map((c: CoursRow) => {
                       const tarifH = c.duree_heures > 0 ? c.montant / c.duree_heures : 0;
@@ -325,6 +326,7 @@ export function Cours() {
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
             ))}
           </div>

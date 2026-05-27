@@ -148,7 +148,8 @@ export function Eleves() {
               />
             </div>
           </div>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
             <thead>
               <tr>
                 {["Nom", "Niveau", "Matière", "Tarif Famille /h", "Brut /h", "Statut", "Dernier cours", ""].map((h) => (
@@ -189,12 +190,19 @@ export function Eleves() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Drawer */}
         {selectedEleve && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 40 }} onClick={() => setSelectedId(null)}>
-            <div style={{ position: "absolute", right: 0, top: 0, height: "100%", width: 440, background: "#fff", boxShadow: "-4px 0 32px rgba(15,23,42,.12)", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+          <div
+            className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/30 md:bg-transparent md:block md:p-0"
+            onClick={() => setSelectedId(null)}
+          >
+            <div
+              className="w-full max-w-md max-h-[85vh] overflow-y-auto bg-white rounded-2xl shadow-2xl md:max-w-none md:w-[440px] md:max-h-none md:h-full md:rounded-none md:absolute md:right-0 md:top-0 md:shadow-[-4px_0_32px_rgba(15,23,42,0.12)]"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div style={{ padding: 24 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 20 }}>
                   <div>

@@ -31,14 +31,14 @@ export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/30 backdrop-blur-sm z-30 md:hidden"
+          className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[55] md:hidden"
           onClick={onClose}
         />
       )}
 
       <aside
         className={`
-          fixed top-0 left-0 h-full z-40 w-[220px] bg-white border-r border-slate-100 flex flex-col
+          fixed top-0 left-0 h-full z-[60] w-[220px] bg-white border-r border-slate-100 flex flex-col
           transition-transform duration-200 ease-out
           ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
           md:sticky md:top-0 md:h-screen md:translate-x-0 md:z-auto md:left-auto

@@ -64,7 +64,8 @@ function FacturePreview({ facture, onClose, profInfo }: {
             <div style={{ color: "#64748B", marginTop: 2 }}>Services d'enseignement à domicile — Crédit d'impôt applicable (50%)</div>
           </div>
 
-          <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 20 }}>
+          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", marginBottom: 20 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 480 }}>
             <thead>
               <tr style={{ borderBottom: "2px solid #E2E8F0" }}>
                 {["Élève", "Matière", "Heures", "Tarif/h", "Total"].map((h, i) => (
@@ -84,6 +85,7 @@ function FacturePreview({ facture, onClose, profInfo }: {
               ))}
             </tbody>
           </table>
+          </div>
 
           <div style={{ marginLeft: "auto", width: 280 }}>
             {[["Sous-total HT", `${brut.toFixed(2)} €`], ["TVA", "Non applicable (AE)"]].map(([k, v]) => (
