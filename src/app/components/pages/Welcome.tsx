@@ -6,7 +6,7 @@ import {
   BookOpen, FileText, PiggyBank,
   TrendingUp, Building, Shield,
   ShieldCheck, ArrowRight,
-  HeartHandshake, Landmark, Sparkles
+  HeartHandshake, Landmark
 } from "lucide-react";
 import { useAuth } from "../../../lib/auth";
 import { supabase } from "../../../lib/supabase";
@@ -510,38 +510,6 @@ export function Welcome() {
               </div>
             </section>
 
-            {/* SECTION MISSION SOCIALE */}
-            <section id="mission" className="py-16 px-6">
-              <div className="max-w-4xl mx-auto">
-                <div className="relative bg-white/85 backdrop-blur-xl border border-white/50 shadow-[0_8px_32px_rgba(0,0,0,0.05)] rounded-3xl p-8 md:p-12 text-center overflow-hidden">
-
-                  <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-                    <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-400/10 blur-[80px] rounded-full" />
-                    <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-indigo-400/10 blur-[80px] rounded-full" />
-                  </div>
-
-                  <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 border border-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wide mb-6 shadow-sm">
-                      <HeartHandshake className="w-3.5 h-3.5" />
-                      Notre Mission
-                    </div>
-
-                    <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 mb-6 leading-snug flex items-center justify-center gap-3">
-                      Démocratiser l'excellence
-                      <Sparkles className="w-6 h-6 text-[#0052D4]" />
-                    </h2>
-
-                    <p className="text-base md:text-lg text-slate-700 leading-relaxed font-medium">
-                      Historiquement, l'accompagnement par des étudiants issus des filières d'élite était un privilège réservé aux foyers les plus aisés. Le modèle d'optimisation financière de Colibri change la donne. En absorbant les coûts de gestion, nous permettons aux familles issues de la classe moyenne de s'offrir une éducation d'excellence qui leur était auparavant inaccessible. <br className="hidden md:block"/><br className="hidden md:block"/><strong className="text-[#0052D4] font-bold">En rejoignant Colibri, vous participez activement à rétablir l'égalité des chances.</strong>
-                    </p>
-
-                  </div>
-
-                </div>
-              </div>
-            </section>
-
           </div>
         ) : (
           /* --- AUTHENTICATION FLOW --- */
@@ -750,9 +718,10 @@ export function Welcome() {
             <div>
               <h4 className="font-semibold text-slate-900 mb-4 text-sm">Légal</h4>
               <ul className="space-y-3 text-sm text-slate-500">
-                <li><a href="#" className="hover:text-[#0052D4] transition-colors">Mentions légales</a></li>
-                <li><a href="#" className="hover:text-[#0052D4] transition-colors">CGV / CGU</a></li>
-                <li><a href="#" className="hover:text-[#0052D4] transition-colors">Politique de confidentialité</a></li>
+                <li><Link to="/mentions-legales" className="hover:text-[#0052D4] transition-colors">Mentions légales</Link></li>
+                <li><Link to="/cgu" className="hover:text-[#0052D4] transition-colors">CGU</Link></li>
+                <li><Link to="/cgv" className="hover:text-[#0052D4] transition-colors">CGV</Link></li>
+                <li><Link to="/politique-confidentialite" className="hover:text-[#0052D4] transition-colors">Politique de confidentialité</Link></li>
               </ul>
             </div>
           </div>

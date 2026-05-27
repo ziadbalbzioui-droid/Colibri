@@ -680,9 +680,10 @@ export function Tarifs() {
             <div>
               <h4 className="font-semibold text-slate-900 mb-4 text-sm">Légal</h4>
               <ul className="space-y-3 text-sm text-slate-500">
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Mentions légales</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">CGV / CGU</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Politique de confidentialité</a></li>
+                <li><Link to="/mentions-legales" className="hover:text-blue-600 transition-colors">Mentions légales</Link></li>
+                <li><Link to="/cgu" className="hover:text-blue-600 transition-colors">CGU</Link></li>
+                <li><Link to="/cgv" className="hover:text-blue-600 transition-colors">CGV</Link></li>
+                <li><Link to="/politique-confidentialite" className="hover:text-blue-600 transition-colors">Politique de confidentialité</Link></li>
               </ul>
             </div>
           </div>

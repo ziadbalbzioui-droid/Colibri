@@ -81,7 +81,7 @@ function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
       label: (
         <>
           J'accepte les{" "}
-          <a href="/documents/cgu" target="_blank" rel="noopener noreferrer"
+          <a href="/cgu" target="_blank" rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
             className="underline text-primary hover:text-primary/80">
             Conditions Générales d'Utilisation

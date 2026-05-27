@@ -282,9 +282,14 @@ function Step2Legal({ onNext }: { onNext: () => void }) {
       label: (
         <>
           J'accepte les{" "}
-          <a href="#" className="text-primary underline hover:text-primary/80">
-            CGU et la politique de confidentialité de Colibri
+          <a href="/cgu" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="text-primary underline hover:text-primary/80">
+            CGU
           </a>
+          {" "}et la{" "}
+          <a href="/politique-confidentialite" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="text-primary underline hover:text-primary/80">
+            politique de confidentialité
+          </a>
+          {" "}de Colibri
         </>
       ),
       info: "Les CGU définissent les droits et obligations entre vous et Colibri. Elles couvrent la protection de vos données personnelles, les modalités d'utilisation du service et les conditions de résiliation.",

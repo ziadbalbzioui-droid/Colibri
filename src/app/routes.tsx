@@ -33,6 +33,10 @@ import { Onboarding } from "./components/onboarding/Onboarding";
 import { AdminDashboard } from "./components/admin/AdminDashboard";
 import { ForgotPassword } from "./components/pages/ForgotPassword";
 import { ResetPassword } from "./components/pages/ResetPassword";
+import { CGU } from "./components/pages/CGU";
+import { CGV } from "./components/pages/CGV";
+import { PolitiqueConfidentialite } from "./components/pages/PolitiqueConfidentialite";
+import { MentionsLegales } from "./components/pages/MentionsLegales";
 
 function RootLayout() {
   const { pathname } = useLocation();
@@ -54,6 +58,10 @@ export const router = createBrowserRouter([
       { path: "/avance-immediate", Component: AvanceImmediate },
       { path: "/mot-de-passe-oublie", Component: ForgotPassword },
       { path: "/reinitialiser-mot-de-passe", Component: ResetPassword },
+      { path: "/cgu", Component: CGU },
+      { path: "/cgv", Component: CGV },
+      { path: "/politique-confidentialite", Component: PolitiqueConfidentialite },
+      { path: "/mentions-legales", Component: MentionsLegales },
       {
         path: "/onboarding",
         Component: OnboardingGuard,
