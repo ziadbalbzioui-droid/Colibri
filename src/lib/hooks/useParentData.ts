@@ -166,12 +166,6 @@ export function useParentData() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user?.id]);
 
-  const payFacture = async (id: string) => {
-    const { error } = await supabase.from("factures").update({ statut: "payée" }).eq("id", id);
-    if (error) throw error;
-    setFactures((prev) => prev.map((f) => f.id === id ? { ...f, statut: "payée" } : f));
-  };
-
   const validerRecap = async (validationId: string, recapId: string) => {
     // 1. Mettre cette validation à 'valide'
     const { error: valErr } = await supabase
@@ -244,5 +238,5 @@ export function useParentData() {
   // Compat: expose `child` as first child
   const child = children.length > 0 ? children[0] : null;
 
-  return { child, children, cours, factures, validations, loading, error, reload: load, payFacture, validerRecap, contesterRecap, ajouterCode, profile };
+  return { child, children, cours, factures, validations, loading, error, reload: load, validerRecap, contesterRecap, ajouterCode, profile };
 }
