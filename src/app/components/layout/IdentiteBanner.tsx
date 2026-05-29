@@ -1,15 +1,12 @@
-import { ShieldAlert, ShieldX, X } from "lucide-react";
-import { useState } from "react";
+import { ShieldAlert, ShieldX } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../../lib/auth";
 
 export function IdentiteBanner() {
   const { profile } = useAuth();
   const navigate = useNavigate();
-  const [dismissed, setDismissed] = useState(false);
 
   if (profile?.role !== "prof") return null;
-  if (dismissed) return null;
 
   const statut = profile.identite_statut ?? "non_soumis";
 
@@ -27,13 +24,6 @@ export function IdentiteBanner() {
             className="shrink-0 px-3 py-1 text-xs font-semibold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
           >
             Vérifier mon identité
-          </button>
-          <button
-            onClick={() => setDismissed(true)}
-            className="shrink-0 p-1 rounded-lg hover:bg-amber-100 transition-colors"
-            title="Ignorer"
-          >
-            <X className="w-3.5 h-3.5 text-amber-500" />
           </button>
         </div>
       </div>
