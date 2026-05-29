@@ -112,7 +112,7 @@ export function ParentDashboard() {
   const navigate = useNavigate();
 
   const isActivationPending = profile?.urssaf_status === "activation_pending";
-  const needsActivation = !profile?.onboarding_complete && !isActivationPending;
+  const needsActivation = !profile?.urssaf_status || profile?.urssaf_status === "none";
 
   const prenom = profile?.prenom ?? "parent";
   const today = new Date();
