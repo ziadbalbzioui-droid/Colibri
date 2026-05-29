@@ -47,7 +47,6 @@ export function AuthGuard() {
 /** Protects /parent routes (Parents only) */
 export function ParentGuard() {
   const { user, profile, loading } = useAuth();
-  const location = useLocation();
 
   if (loading) return <LoadingGuard loading>{null}</LoadingGuard>;
   if (!user) return <Navigate to="/" replace />;
@@ -58,10 +57,9 @@ export function ParentGuard() {
   // Séparation des rôles : les profs n'entrent pas ici
   if (profile.role === "prof") return <Navigate to="/app" replace />;
 
-  // Onboarding non complété → forcer l'onboarding (sauf si on y est déjà)
-  //if (!profile.onboarding_complete && !location.pathname.includes("/parent/onboarding")) {
-  //  return <Navigate to="/parent/onboarding" replace />;
-  //}
+  // Onboarding non complété → tunnel d'onboarding
+  if (!profile.onboarding_complete)
+    return <Navigate to="/onboarding" replace />;
 
   return <Outlet />;
 }
