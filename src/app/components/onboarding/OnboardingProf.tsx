@@ -71,9 +71,10 @@ function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
   const [cgu, setCgu] = useState(false);
   const [mandat, setMandat] = useState(false);
   const [competence, setCompetence] = useState(false);
+  const [contrat, setContrat] = useState(false);
   const [codeParrain, setCodeParrain] = useState("");
 
-  const allChecked = cgu && mandat && competence;
+  const allChecked = cgu && mandat && competence && contrat;
 
   const items = [
     {
@@ -95,7 +96,7 @@ function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
       label: (
         <>
           J'accepte le{" "}
-          <a href="/documents/mandat-facturation" target="_blank" rel="noopener noreferrer"
+          <a href="/contrat-prestataire" target="_blank" rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
             className="underline text-primary hover:text-primary/80">
             contrat de mandat de facturation
@@ -110,13 +111,28 @@ function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
       label: "Je certifie détenir les compétences requises pour enseigner les matières que je propose",
       info: "Cette attestation sur l'honneur vous engage personnellement quant à votre capacité à enseigner les matières concernées.",
     },
+    {
+      key: "contrat", checked: contrat, set: setContrat,
+      label: (
+        <>
+          J'ai lu et j'accepte le{" "}
+          <a href="/contrat-prestataire" target="_blank" rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="underline text-primary hover:text-primary/80">
+            Contrat de Mandat et de Mise en Relation
+          </a>
+          {" "}dans son intégralité
+        </>
+      ),
+      info: "Ce contrat définit les conditions de votre collaboration avec Colibri : indépendance, mandat de facturation, conditions financières et protection des données. Sa validation électronique a valeur de signature simple au sens du règlement eIDAS.",
+    },
   ];
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-semibold text-gray-900 mb-1">Aspect légal</h2>
-        <p className="text-sm text-muted-foreground">Lisez et acceptez les 3 points suivants pour continuer.</p>
+        <p className="text-sm text-muted-foreground">Lisez et acceptez les 4 points suivants pour continuer.</p>
       </div>
 
       <div className="space-y-4">

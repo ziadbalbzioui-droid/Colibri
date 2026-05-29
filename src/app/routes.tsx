@@ -37,6 +37,7 @@ import { CGU } from "./components/pages/CGU";
 import { CGV } from "./components/pages/CGV";
 import { PolitiqueConfidentialite } from "./components/pages/PolitiqueConfidentialite";
 import { MentionsLegales } from "./components/pages/MentionsLegales";
+import { ContratPrestataire } from "./components/pages/ContratPrestataire";
 
 function RootLayout() {
   const { pathname } = useLocation();
@@ -62,6 +63,7 @@ export const router = createBrowserRouter([
       { path: "/cgv", Component: CGV },
       { path: "/politique-confidentialite", Component: PolitiqueConfidentialite },
       { path: "/mentions-legales", Component: MentionsLegales },
+      { path: "/contrat-prestataire", Component: ContratPrestataire },
       {
         path: "/onboarding",
         Component: OnboardingGuard,
