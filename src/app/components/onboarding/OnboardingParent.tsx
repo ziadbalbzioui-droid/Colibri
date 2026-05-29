@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
-import { useState, useEffect, useCallback } from "react";
-import { useNavigate, Link, useLocation } from "react-router";
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router";
 import {
   CheckCircle, ChevronRight, Info, Loader2, AlertCircle,
-  PartyPopper, Mail, RefreshCw, KeyRound,
+  PartyPopper, KeyRound,
 } from "lucide-react";
 import logo from "@/assets/colibri.svg";
 import { useAuth } from "../../../lib/auth";
@@ -11,7 +11,7 @@ import { supabase } from "../../../lib/supabase";
 
 // ─── Step indicator ───────────────────────────────────────────
 function StepBar({ current }: { current: number }) {
-  const steps = ["Accès élève", "État civil", "Légal", "Vérification", "Activation", "Confirmation"];
+  const steps = ["Accès élève", "État civil", "Légal", "Confirmation"];
   return (
     <div className="flex items-center gap-1 mb-8">
       {steps.map((label, i) => {
@@ -270,9 +270,6 @@ function Step1EtatCivil({
 // ─── Step 2 : Légal ───────────────────────────────────────────
 function Step2Legal({ onNext }: { onNext: () => void }) {
   const [cgu, setCgu] = useState(false);
-  const [mandat, setMandat] = useState(false);
-
-  const allChecked = cgu && mandat;
 
   const items = [
     {
@@ -293,13 +290,6 @@ function Step2Legal({ onNext }: { onNext: () => void }) {
         </>
       ),
       info: "Les CGU définissent les droits et obligations entre vous et Colibri. Elles couvrent la protection de vos données personnelles, les modalités d'utilisation du service et les conditions de résiliation.",
-    },
-    {
-      key: "mandat",
-      checked: mandat,
-      set: setMandat,
-      label: "Je donne expressément mandat à Colibri (Tiers de Prestation) pour me lier au service d'Avance Immédiate de l'Urssaf et transmettre mes demandes de paiement.",
-      info: "En tant que Tiers de Prestation agréé par l'Urssaf, Colibri peut effectuer les démarches en votre nom pour bénéficier de l'Avance Immédiate du crédit d'impôt (Art. 199 sexdecies du CGI). Ce mandat est révocable à tout moment depuis votre espace personnel.",
     },
   ];
 
@@ -347,7 +337,7 @@ function Step2Legal({ onNext }: { onNext: () => void }) {
 
       <button
         type="button"
-        disabled={!allChecked}
+        disabled={!cgu}
         onClick={onNext}
         className="w-full bg-primary text-white py-3 rounded-xl font-medium hover:bg-primary/90 disabled:opacity-40 flex items-center justify-center gap-2"
       >
@@ -451,180 +441,8 @@ function Step1CodeAcces({ onNext, initialCode }: { onNext: () => void; initialCo
   );
 }
 
-// ─── Step 4 : Vérification URSSAF (loading) ──────────────────
-function Step3Loading({ onDone }: { onDone: (cas: "cas1" | "cas2") => void }) {
-  const [progress, setProgress] = useState(0);
-  const onDoneStable = useCallback(onDone, []); // eslint-disable-line
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setProgress((p) => {
-        if (p >= 100) return 100;
-        return p + 2;
-      });
-    }, 40);
-    // Auto-advance after ~2.2s
-    const timer = setTimeout(() => {
-      clearInterval(interval);
-      setProgress(100);
-      // Production: replace 'cas2' with actual URSSAF API response
-      onDoneStable("cas2");
-    }, 2200);
-    return () => {
-      clearInterval(interval);
-      clearTimeout(timer);
-    };
-  }, [onDoneStable]);
-
-  const steps = [
-    "Connexion sécurisée à l'Urssaf...",
-    "Vérification de votre identité...",
-    "Analyse de vos droits...",
-  ];
-  const currentLabel = steps[Math.floor((progress / 100) * steps.length)] ?? steps[steps.length - 1];
-
-  return (
-    <div className="text-center space-y-6 py-8">
-      <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
-      </div>
-      <div>
-        <h2 className="text-xl font-semibold text-gray-900 mb-2">
-          Vérification de vos droits auprès de l'Urssaf
-        </h2>
-        <p className="text-sm text-muted-foreground">{currentLabel}</p>
-      </div>
-      <div className="w-full bg-gray-100 rounded-full h-2">
-        <div
-          className="bg-primary h-2 rounded-full transition-all duration-100"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-      <p className="text-xs text-muted-foreground">Cela peut prendre quelques secondes</p>
-    </div>
-  );
-}
-
-// ─── Step 5 : Activation ─────────────────────────────────────
-function Step4Activation({
-  cas,
-  onConfirm,
-  onLater,
-}: {
-  cas: "cas1" | "cas2";
-  onConfirm: () => void;
-  onLater: () => void;
-}) {
-  const [resent, setResent] = useState(false);
-
-  function handleResend() {
-    setResent(true);
-    // TODO: call resend endpoint
-    setTimeout(() => setResent(false), 3000);
-  }
-
-  if (cas === "cas1") {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-1">Autorisez Colibri</h2>
-          <p className="text-sm text-muted-foreground">
-            Vous êtes déjà enregistré au service d'avance immédiate de l'Urssaf.
-          </p>
-        </div>
-
-        <div className="bg-green-50 border border-green-200 rounded-xl p-5 space-y-3">
-          <div className="flex items-center gap-2 text-green-700 font-medium text-sm">
-            <CheckCircle className="w-5 h-5 shrink-0" /> Compte Urssaf existant trouvé
-          </div>
-          <p className="text-sm text-gray-700 leading-relaxed">
-            L'Urssaf vient de vous envoyer un mail/SMS de confirmation. Veuillez simplement{" "}
-            <strong>autoriser Colibri à se lier à votre compte</strong> en cliquant sur le lien
-            reçu.
-          </p>
-        </div>
-
-        <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-700">
-          Une fois que vous avez cliqué sur le lien, votre compte sera automatiquement activé.
-          Vous pouvez fermer cette page et revenir plus tard.
-        </div>
-
-        <button
-          type="button"
-          onClick={handleResend}
-          disabled={resent}
-          className="w-full flex items-center justify-center gap-2 border border-border rounded-xl py-2.5 text-sm text-muted-foreground hover:text-foreground hover:border-primary/30 disabled:opacity-60 transition-colors"
-        >
-          {resent ? (
-            <><CheckCircle className="w-4 h-4 text-green-500" /> Mail/SMS renvoyé !</>
-          ) : (
-            <><RefreshCw className="w-4 h-4" /> Renvoyer le mail/SMS</>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="w-full bg-primary text-white py-3 rounded-xl font-medium hover:bg-primary/90 flex items-center justify-center gap-2"
-        >
-          J'ai autorisé Colibri <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-    );
-  }
-
-  // CAS 2 : nouveau compte
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold text-gray-900 mb-1">Activez votre compte Urssaf</h2>
-        <p className="text-sm text-muted-foreground">
-          Votre inscription au service d'avance immédiate a été initialisée.
-        </p>
-      </div>
-
-      <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-3">
-        <div className="flex items-center gap-2 text-amber-700 font-medium text-sm">
-          <Mail className="w-5 h-5 shrink-0" /> Email de l'Urssaf envoyé
-        </div>
-        <p className="text-sm text-gray-700 leading-relaxed">
-          Nous avons initialisé votre compte Urssaf ! Veuillez consulter votre boîte mail :{" "}
-          <strong>l'Urssaf vous a envoyé un lien sécurisé</strong> pour créer votre mot de passe
-          et renseigner votre RIB (IBAN) afin de mettre en place le prélèvement automatique.
-        </p>
-      </div>
-
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-700">
-        Une fois votre compte Urssaf activé, Colibri sera notifié automatiquement et votre
-        service sera pleinement opérationnel.
-      </div>
-
-      <button
-        type="button"
-        onClick={handleResend}
-        disabled={resent}
-        className="w-full flex items-center justify-center gap-2 border border-border rounded-xl py-2.5 text-sm text-muted-foreground hover:text-foreground hover:border-primary/30 disabled:opacity-60 transition-colors"
-      >
-        {resent ? (
-          <><CheckCircle className="w-4 h-4 text-green-500" /> Email renvoyé !</>
-        ) : (
-          <><RefreshCw className="w-4 h-4" /> Renvoyer un email</>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={onLater}
-        className="w-full bg-primary/10 text-primary py-3 rounded-xl font-medium hover:bg-primary/20 flex items-center justify-center gap-2"
-      >
-        Continuer plus tard depuis mon tableau de bord
-      </button>
-    </div>
-  );
-}
-
-// ─── Step 6 : Confirmation ────────────────────────────────────
-function Step5Confirmation({ prenom }: { prenom: string }) {
+// ─── Step 4 : Confirmation ────────────────────────────────────
+function Step4Confirmation({ prenom }: { prenom: string }) {
   const navigate = useNavigate();
 
   return (
@@ -668,35 +486,15 @@ function Step5Confirmation({ prenom }: { prenom: string }) {
 // ─── Main ─────────────────────────────────────────────────────
 export function OnboardingParent() {
   const { user, profile, updateProfile } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [urssafCase, setUrssafCase] = useState<"cas1" | "cas2" | null>(null);
 
   const prenom = profile?.prenom ?? user?.user_metadata?.prenom ?? "";
 
-const initialCode =
-    user?.user_metadata?.code_invitation || 
-    "";
-  
-    console.log("Initial code from URL or metadata:", initialCode);
+  const initialCode = user?.user_metadata?.code_invitation || "";
 
-
-  // Step order: 1=Code d'accès, 2=État civil, 3=Légal, 4=URSSAF loading, 5=Activation, 6=Confirmation
-  const getInitialStep = (): number => {
-    if (profile?.urssaf_status === "activation_pending") return 5; 
-    if (initialCode == "") return 1; 
-    return location.state?.skipToStep || 1;
-  };
-  const [step, setStep] = useState<number>(getInitialStep);
-
-  // If resuming at step 5 (URSSAF activation), default to cas2
-  useEffect(() => {
-    if (step === 5 && !urssafCase) {
-      setUrssafCase("cas2");
-    }
-  }, [step, urssafCase]);
+  // Step order: 1=Code d'accès, 2=État civil, 3=Légal, 4=Confirmation
+  const [step, setStep] = useState<number>(initialCode === "" ? 1 : 1);
 
   async function save(updates: Record<string, unknown>, nextStep: number) {
     setSaving(true);
@@ -720,24 +518,9 @@ const initialCode =
   const handleLegal = () =>
     save({
       parent_cgu_accepted: true,
-      parent_mandat_urssaf_accepted: true,
       parent_cgu_accepted_at: new Date().toISOString(),
-      parent_mandat_accepted_at: new Date().toISOString(),
+      onboarding_complete: true,
     }, 4);
-
-  // Step 4 : URSSAF loading → step 5 activation
-  const handleUrssafResult = (cas: "cas1" | "cas2") => {
-    setUrssafCase(cas);
-    save({ urssaf_status: "activation_pending" }, 5);
-  };
-
-  const handleActivationConfirm = () =>
-    save({ onboarding_complete: true, urssaf_status: "active" }, 6);
-
-  const handleActivationLater = async () => {
-    await updateProfile({ onboarding_complete: true });
-    navigate("/parent");
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#E3F2FD] via-white to-[#F0F7FF] flex flex-col">
@@ -769,20 +552,12 @@ const initialCode =
             {step === 1 && <Step1CodeAcces onNext={handleCodeAccesDone} initialCode={initialCode} />}
             {step === 2 && <Step1EtatCivil onNext={handleEtatCivil} defaultPrenom={prenom} />}
             {step === 3 && <Step2Legal onNext={handleLegal} />}
-            {step === 4 && <Step3Loading onDone={handleUrssafResult} />}
-            {step === 5 && urssafCase && (
-              <Step4Activation
-                cas={urssafCase}
-                onConfirm={handleActivationConfirm}
-                onLater={handleActivationLater}
-              />
-            )}
-            {step === 6 && <Step5Confirmation prenom={prenom} />}
+            {step === 4 && <Step4Confirmation prenom={prenom} />}
           </div>
 
-          {step < 6 && step !== 4 && (
+          {step < 4 && (
             <p className="text-center text-xs text-muted-foreground mt-4">
-              Étape {step} sur 6 — vous pouvez continuer plus tard depuis votre tableau de bord
+              Étape {step} sur 4 — vous pouvez continuer plus tard depuis votre tableau de bord
             </p>
           )}
         </div>
