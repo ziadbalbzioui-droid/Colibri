@@ -439,6 +439,14 @@ function Step1CodeAcces({ onNext, initialCode }: { onNext: () => void; initialCo
           ? <><Loader2 className="w-4 h-4 animate-spin" /> Vérification...</>
           : <><ChevronRight className="w-4 h-4" /> Étape suivante</>}
       </button>
+
+      <button
+        type="button"
+        onClick={onNext}
+        className="w-full text-sm text-muted-foreground hover:text-foreground py-2 transition-colors"
+      >
+        Je n'ai pas encore de code — passer cette étape →
+      </button>
     </div>
   );
 }
@@ -726,7 +734,8 @@ const initialCode =
   const handleActivationConfirm = () =>
     save({ onboarding_complete: true, urssaf_status: "active" }, 6);
 
-  const handleActivationLater = () => {
+  const handleActivationLater = async () => {
+    await updateProfile({ onboarding_complete: true });
     navigate("/parent");
   };
 
@@ -737,14 +746,7 @@ const initialCode =
           <img src={logo} alt="Colibri" className="w-9 h-9 rounded-xl shadow-sm" />
           <span className="text-xl font-semibold text-primary">Colibri</span>
         </Link>
-        {step < 4 && (
-          <Link
-            to="/parent"
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Continuer plus tard →
-          </Link>
-        )}
+        {null}
       </header>
 
       <main className="flex-1 flex items-start justify-center px-4 py-8">
