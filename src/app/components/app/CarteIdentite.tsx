@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router";
-import { ChevronLeft, Upload, FileImage, CheckCircle2, Loader2, X, CreditCard, ExternalLink } from "lucide-react";
+import { ChevronLeft, Upload, FileImage, CheckCircle2, Loader2, X, ShieldCheck, ExternalLink, Clock, UserCheck } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../lib/auth";
 
@@ -99,31 +99,59 @@ export function CarteIdentite() {
         <ChevronLeft className="w-4 h-4" /> Retour au profil
       </button>
 
-      <div className="bg-white rounded-xl border border-border p-6 space-y-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <CreditCard className="w-5 h-5 text-primary" />
-            <h2 className="font-semibold text-lg">Pièce d'identité</h2>
+      <div className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden">
+
+        {/* Header */}
+        <div className="px-6 pt-6 pb-5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5 mb-2">
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+              <ShieldCheck className="w-4.5 h-4.5 text-primary" />
+            </div>
+            <h2 className="font-semibold text-[15px] text-slate-900">Vérification d'identité</h2>
           </div>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-[13px] text-slate-500 leading-relaxed">
             Déposez le recto de votre carte nationale d'identité ou de votre passeport.
-            Ce document est requis pour valider votre identité et recevoir vos paiements.
+            Ce document est requis pour activer les paiements sur votre compte.
           </p>
         </div>
 
-        <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 text-xs text-blue-700 space-y-1">
-          <p className="font-semibold">Documents acceptés</p>
-          <p>· Carte nationale d'identité (recto)</p>
-          <p>· Passeport (page photo)</p>
-          <p>· Formats : JPG, PNG, PDF — max 5 Mo</p>
-        </div>
+        <div className="px-6 py-5 space-y-4">
 
-        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-600 flex items-start gap-2">
-          <span className="text-slate-400 mt-0.5">🔒</span>
-          <p>Votre document est chiffré et stocké de façon sécurisée. Il est uniquement accessible à notre équipe de vérification et n'est jamais partagé.</p>
-        </div>
+          {/* Process info */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex gap-2.5">
+              <UserCheck className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-[11px] font-semibold text-slate-700 mb-0.5">Vérification manuelle</p>
+                <p className="text-[11px] text-slate-500 leading-snug">Un opérateur Colibri vérifie votre document sous 24–48 h.</p>
+              </div>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex gap-2.5">
+              <Clock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-[11px] font-semibold text-slate-700 mb-0.5">Conservé 30 jours</p>
+                <p className="text-[11px] text-slate-500 leading-snug">Votre document est supprimé automatiquement après 30 jours.</p>
+              </div>
+            </div>
+          </div>
 
-        {uploaded ? (
+          {/* Accepted formats */}
+          <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 text-[12px] text-blue-700 space-y-1">
+            <p className="font-semibold mb-1">Documents acceptés</p>
+            <p>· Carte nationale d'identité — recto uniquement</p>
+            <p>· Passeport — page photo</p>
+            <p>· Formats : JPG, PNG, PDF · max 5 Mo</p>
+          </div>
+
+          {/* Security note */}
+          <div className="flex items-start gap-2.5 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Document chiffré et stocké de façon sécurisée. Accessible uniquement à l'équipe Colibri dans le cadre de la vérification. Jamais transmis à des tiers.
+            </p>
+          </div>
+
+          {uploaded ? (
           <div className="flex flex-col items-center gap-3 py-6">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
               <CheckCircle2 className="w-8 h-8 text-green-600" />
@@ -210,6 +238,7 @@ export function CarteIdentite() {
             </button>
           </>
         )}
+        </div>
       </div>
     </div>
   );
