@@ -69,12 +69,11 @@ function InfoBubble({ text }: { text: string }) {
 // ─── Step 3 : Légal ───────────────────────────────────────────
 function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
   const [cgu, setCgu] = useState(false);
-  const [mandat, setMandat] = useState(false);
-  const [competence, setCompetence] = useState(false);
   const [contrat, setContrat] = useState(false);
+  const [competence, setCompetence] = useState(false);
   const [codeParrain, setCodeParrain] = useState("");
 
-  const allChecked = cgu && mandat && competence && contrat;
+  const allChecked = cgu && contrat && competence;
 
   const items = [
     {
@@ -92,26 +91,6 @@ function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
       info: "Les CGU définissent les droits et obligations entre vous et Colibri. Elles couvrent notamment la protection de vos données, les modalités de résiliation et la propriété intellectuelle.",
     },
     {
-      key: "mandat", checked: mandat, set: setMandat,
-      label: (
-        <>
-          J'accepte le{" "}
-          <a href="/contrat-prestataire" target="_blank" rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="underline text-primary hover:text-primary/80">
-            contrat de mandat de facturation
-          </a>
-          {" "}(Art. 289 I-2 CGI) autorisant Colibri à émettre des factures et encaisser les paiements en mon nom
-        </>
-      ),
-      info: "Le mandat de facturation (Art. 289 I-2 CGI) autorise Colibri à émettre des factures en votre nom. Vous restez juridiquement responsable et recevez une copie de chaque facture. Le mandat est révocable à tout moment.",
-    },
-    {
-      key: "competence", checked: competence, set: setCompetence,
-      label: "Je certifie détenir les compétences requises pour enseigner les matières que je propose",
-      info: "Cette attestation sur l'honneur vous engage personnellement quant à votre capacité à enseigner les matières concernées.",
-    },
-    {
       key: "contrat", checked: contrat, set: setContrat,
       label: (
         <>
@@ -121,10 +100,15 @@ function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
             className="underline text-primary hover:text-primary/80">
             Contrat de Mandat et de Mise en Relation
           </a>
-          {" "}dans son intégralité
+          {" "}(mandat de facturation Art. 289 I-2 CGI, conditions financières, indépendance)
         </>
       ),
-      info: "Ce contrat définit les conditions de votre collaboration avec Colibri : indépendance, mandat de facturation, conditions financières et protection des données. Sa validation électronique a valeur de signature simple au sens du règlement eIDAS.",
+      info: "Ce contrat encadre votre collaboration avec Colibri : indépendance absolue, mandat de facturation (Art. 289 I-2 CGI) autorisant Colibri à émettre des factures en votre nom, conditions de reversement et protection des données. Sa validation électronique vaut signature simple au sens du règlement eIDAS.",
+    },
+    {
+      key: "competence", checked: competence, set: setCompetence,
+      label: "Je certifie détenir les compétences requises pour enseigner les matières que je propose",
+      info: "Cette attestation sur l'honneur vous engage personnellement quant à votre capacité à enseigner les matières concernées.",
     },
   ];
 
@@ -132,7 +116,7 @@ function Step3Legal({ onNext }: { onNext: (codeParrain?: string) => void }) {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-semibold text-gray-900 mb-1">Aspect légal</h2>
-        <p className="text-sm text-muted-foreground">Lisez et acceptez les 4 points suivants pour continuer.</p>
+        <p className="text-sm text-muted-foreground">Lisez et acceptez les 3 points suivants pour continuer.</p>
       </div>
 
       <div className="space-y-4">
@@ -392,68 +376,60 @@ function Step4Iban({ onNext, onSkip }: { onNext: (iban: string) => void; onSkip:
 }
 
 // ─── Step 5 : Confirmation ────────────────────────────────────
-function Step5Confirmation({ prenom, onComplete }: { prenom: string; onComplete: () => Promise<void> }) {
+function Step5Confirmation({ prenom, codeParrainage, onComplete }: { prenom: string; codeParrainage: string | null; onComplete: () => Promise<void> }) {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const shareText = encodeURIComponent("Je viens de rejoindre Colibri, la plateforme qui simplifie les cours particuliers ! Rejoins-moi 🎉");
-  const shareUrl = encodeURIComponent("https://colibri.app");
+  function handleCopy() {
+    if (!codeParrainage) return;
+    navigator.clipboard.writeText(codeParrainage);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
 
-  async function handleDiscover() {
-    setLoading(true);
-    navigate("/app/aide#plateforme");
+  function handleDiscover() {
+    navigate("/app");
     onComplete();
   }
 
   return (
-    <div className="text-center space-y-6">
-      <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-        <PartyPopper className="w-10 h-10 text-green-600" />
+    <div className="space-y-6">
+      <div className="text-center">
+        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <PartyPopper className="w-8 h-8 text-green-600" />
+        </div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-1">Bienvenue, {prenom} !</h2>
+        <p className="text-sm text-muted-foreground">Votre inscription est confirmée. Tout est prêt.</p>
       </div>
 
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Bienvenue, {prenom} !</h2>
-        <p className="text-muted-foreground">
-          Votre inscription est confirmée. Tout est prêt pour commencer à gérer vos cours avec Colibri.
-        </p>
-      </div>
-
-      <div className="bg-gradient-to-r from-primary/5 to-blue-50 border border-primary/20 rounded-xl p-5">
-        <div className="flex items-center gap-2 text-primary font-medium text-sm mb-3">
-          <Share2 className="w-4 h-4" /> Invitez vos collègues
+      {codeParrainage && (
+        <div className="bg-gradient-to-br from-primary/5 to-blue-50 border border-primary/15 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Share2 className="w-4 h-4 text-primary" />
+            <p className="text-sm font-semibold text-gray-900">Invitez vos collègues</p>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Partagez votre code à un collègue prof — il s'inscrit avec, vous touchez tous les deux une prime de parrainage.
+          </p>
+          <div className="flex items-center gap-2">
+            <div className="flex-1 bg-white border border-primary/20 rounded-xl px-4 py-2.5 text-center font-mono text-lg font-bold tracking-[0.2em] text-primary">
+              {codeParrainage}
+            </div>
+            <button
+              onClick={handleCopy}
+              className="shrink-0 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 transition-colors"
+            >
+              {copied ? <CheckCircle className="w-4 h-4" /> : "Copier"}
+            </button>
+          </div>
         </div>
-        <p className="text-sm text-muted-foreground mb-4">
-          Partagez Colibri à vos collègues professeurs pour qu'ils profitent aussi de la plateforme.
-        </p>
-        <div className="flex gap-2 flex-wrap justify-center">
-          <a
-            href={`https://wa.me/?text=${shareText}%20${shareUrl}`}
-            target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-colors"
-          >
-            WhatsApp
-          </a>
-          <a
-            href={`sms:?body=${shareText}%20${shareUrl}`}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-700 text-white rounded-lg text-sm font-medium hover:bg-gray-800 transition-colors"
-          >
-            SMS
-          </a>
-          <a
-            href={`mailto:?subject=Découvre Colibri&body=${decodeURIComponent(shareText)}%20${decodeURIComponent(shareUrl)}`}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-          >
-            Email
-          </a>
-        </div>
-      </div>
+      )}
 
       <button
         onClick={handleDiscover}
-        disabled={loading}
-        className="w-full bg-primary text-white py-3 rounded-xl font-semibold hover:bg-primary/90 disabled:opacity-60 flex items-center justify-center gap-2"
+        className="w-full bg-primary text-white py-3 rounded-xl font-semibold hover:bg-primary/90 flex items-center justify-center gap-2"
       >
-        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Découvrir la plateforme <ChevronRight className="w-4 h-4" /></>}
+        Accéder à mon espace <ChevronRight className="w-4 h-4" />
       </button>
     </div>
   );
@@ -556,7 +532,7 @@ export function OnboardingProf() {
             {step === 2 && <Step3Legal onNext={handleLegalDone} />}
             {step === 3 && <Step2Siret onNext={handleSiretDone} onSkip={handleSiretSkip} prenom={prenom} />}
             {step === 4 && <Step4Iban onNext={handleIbanDone} onSkip={handleIbanSkip} />}
-            {step === 5 && <Step5Confirmation prenom={prenom} onComplete={() => updateProfile({ onboarding_complete: true }).then(() => {})} />}
+            {step === 5 && <Step5Confirmation prenom={prenom} codeParrainage={profile?.code_parrainage ?? null} onComplete={() => updateProfile({ onboarding_complete: true }).then(() => {})} />}
           </div>
 
           {step < 5 && (
