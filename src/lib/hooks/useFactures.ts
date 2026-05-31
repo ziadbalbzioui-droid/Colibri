@@ -17,11 +17,8 @@ export interface FactureRow {
   date_emission: string;
   statut: "payée" | "en attente";
   montant_brut: number;
-  montant_net: number;
   lignes: LigneRow[];
 }
-
-const URSSAF = 0.211;
 
 export function useFactures() {
   const { user, loading: authLoading } = useAuth();
@@ -68,14 +65,13 @@ export function useFactures() {
     if (!user) throw new Error("Non connecté");
     const validLignes = lignes.filter((l) => l.eleve_nom && l.matiere);
     const brut = validLignes.reduce((s, l) => s + l.heures * l.tarif_heure, 0);
-    const net = Math.round(brut * (1 - URSSAF));
 
     const { data: facture, error: fe } = await supabase
       .from("factures")
       .insert({
         prof_id: user.id, mois,
         date_emission: new Date().toISOString().split("T")[0],
-        statut: "en attente", montant_brut: brut, montant_net: net,
+        statut: "en attente", montant_brut: brut,
       })
       .select()
       .single();

@@ -10,6 +10,7 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import type { Profile, UserRole } from "./database.types";
+import { checkRateLimit, resetRateLimit } from "./rateLimiter";
 
 interface AuthContextValue {
   session: Session | null;
@@ -37,17 +38,13 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** Pure module-level fetch — no closure drift, no re-creation on render */
 async function fetchProfileFromDB(uid: string): Promise<Profile | null> {
-  console.log(`[DEBUG - DB] 📡 Lancement de la requête Supabase pour l'UID: ${uid}...`);
-  const t0 = performance.now();
-  
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
     .eq("id", uid)
     .maybeSingle();
-    
-  const duration = Math.round(performance.now() - t0);
-  
+
+  if (error) console.error("[auth] fetchProfileFromDB error:", error.code, error.message, error);
   return data ?? null;
 }
 
@@ -146,19 +143,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     nom: string,
     extra?: Partial<Profile>,
   ) => {
+    const key = `signup:${email.toLowerCase()}`;
+    const rl = checkRateLimit(key);
+    if (!rl.allowed) {
+      return { error: `Trop de tentatives. Réessayez dans ${Math.ceil((rl.waitSeconds ?? 60) / 60)} min.` };
+    }
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: {emailRedirectTo: `${window.location.origin}/onboarding`, data: { role, prenom, nom, ...extra } },
+      options: { data: { role, prenom, nom, ...extra } },
     });
     if (error) return { error: error.message };
+    resetRateLimit(key);
     return { error: null };
   };
 
   const signIn = async (email: string, password: string) => {
+    const key = `signin:${email.toLowerCase()}`;
+    const rl = checkRateLimit(key);
+    if (!rl.allowed) {
+      return {
+        error: `Trop de tentatives. Réessayez dans ${Math.ceil((rl.waitSeconds ?? 60) / 60)} min.`,
+        role: null,
+        onboarding_complete: null,
+      };
+    }
+
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: error.message, role: null, onboarding_complete: null };
-    profileFetchedFor.current = data.user.id; 
+
+    resetRateLimit(key);
+    profileFetchedFor.current = data.user.id;
     const p = await fetchProfileFromDB(data.user.id);
     setProfile(p);
     return {
@@ -172,7 +188,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("colibri_pending_role", role);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin },
     });
     if (error) return { error: error.message };
     return { error: null };

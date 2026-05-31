@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
-import { User, MapPin, ShieldCheck, Save, Loader2, CheckCircle2, Baby, KeyRound, Plus, AlertCircle } from "lucide-react";
+import { User, MapPin, ShieldCheck, Save, Loader2, CheckCircle2, KeyRound, Plus, AlertCircle, Zap, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router";
 import { useAuth } from "../../../lib/auth";
 import { useParentData } from "../../../lib/hooks/useParentData";
 
 export function ParentProfil() {
   const { profile, updateProfile } = useAuth();
   const { children, ajouterCode } = useParentData();
+  const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [newCode, setNewCode] = useState("");
@@ -18,7 +20,6 @@ export function ParentProfil() {
     nom: "",
     email: "",
     telephone: "",
-    prenom_enfant: "",
   });
 
   useEffect(() => {
@@ -28,7 +29,6 @@ export function ParentProfil() {
         nom: profile.nom ?? "",
         email: profile.email ?? "",
         telephone: profile.telephone ?? "",
-        prenom_enfant: profile.prenom_enfant ?? "",
       });
     }
   }, [profile]);
@@ -40,7 +40,6 @@ export function ParentProfil() {
         prenom: form.prenom,
         nom: form.nom,
         telephone: form.telephone,
-        prenom_enfant: form.prenom_enfant,
       });
       if (!error) {
         setSaved(true);
@@ -117,23 +116,6 @@ export function ParentProfil() {
               className={inputClass}
             />
           </div>
-        </div>
-      </div>
-
-      {/* Enfant */}
-      <div className="bg-white rounded-xl border border-border p-6">
-        <div className="flex items-center gap-2 mb-5">
-          <Baby className="w-4 h-4 text-primary" />
-          <h3 className="font-semibold text-gray-900">Votre enfant</h3>
-        </div>
-        <div>
-          <label className={labelClass}>Prénom de l'enfant</label>
-          <input
-            value={form.prenom_enfant}
-            onChange={(e) => setForm({ ...form, prenom_enfant: e.target.value })}
-            placeholder="Thomas"
-            className={inputClass}
-          />
         </div>
       </div>
 
@@ -291,8 +273,18 @@ export function ParentProfil() {
           </div>
         )}
         {(!urssafStatus || urssafStatus === "none") && (
-          <div className="mt-4 bg-gray-50 border border-border rounded-lg px-4 py-3 text-xs text-muted-foreground">
-            Complétez votre onboarding pour activer le service d'avance immédiate.
+          <div className="mt-4">
+            <p className="text-xs text-muted-foreground mb-3">
+              Bénéficiez de 50% de réduction directement sur chaque facture grâce au crédit d'impôt Urssaf.
+            </p>
+            <button
+              onClick={() => navigate("/parent/activation")}
+              className="w-full flex items-center justify-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90"
+            >
+              <Zap className="w-4 h-4" />
+              Activer le service
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         )}
       </div>

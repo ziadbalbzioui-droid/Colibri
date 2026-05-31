@@ -5,7 +5,11 @@ import type { CoursRow } from "./useCours";
 import type { FactureRow } from "./useFactures";
 import type { RecapEleveValidationRow } from "./useRecapMensuel";
 
-export interface ValidationWithRecap extends RecapEleveValidationRow {
+export interface ValidationWithRecap {
+  id: string;
+  recap_id: string;
+  eleve_id: string;
+  statut: "en_attente_parent" | "valide" | "conteste";
   recap_mensuel: { id: string; mois: number; annee: number; statut: string };
 }
 
@@ -33,22 +37,31 @@ export function useParentData() {
     setLoading(true);
 
     try {
-      // ── Étape 1 : Récupérer les élèves (SANS embed profiles, pour éviter les erreurs RLS) ──
-      const { data: elevesRaw, error: ee } = await supabase
-        .from("eleves")
-        .select("*");
-      if (ee) throw ee;
+      // ── Étape 1 : Récupérer les élèves liés à ce parent via la table parent_eleve ──
+      const { data: links, error: le } = await supabase
+        .from("parent_eleve")
+        .select("eleve_id")
+        .eq("parent_id", user.id);
+      if (le) throw le;
 
-      const elevesData = (elevesRaw ?? []) as unknown as Array<{
-        id: string; nom: string; niveau: string; matiere: string; prof_id: string;
-      }>;
+      const linkedEleveIds = (links ?? []).map((r: any) => r.eleve_id);
 
-      if (elevesData.length === 0) {
+      if (linkedEleveIds.length === 0) {
         if (!staleCheck?.()) {
           setChildren([]); setCours([]); setFactures([]); setValidations([]); setLoading(false);
         }
         return;
       }
+
+      const { data: elevesRaw, error: ee } = await supabase
+        .from("eleves")
+        .select("*")
+        .in("id", linkedEleveIds);
+      if (ee) throw ee;
+
+      const elevesData = (elevesRaw ?? []) as unknown as Array<{
+        id: string; nom: string; niveau: string; matiere: string; prof_id: string;
+      }>;
 
       const eleveIds = elevesData.map((e) => e.id);
       const profIds = [...new Set(elevesData.map((e) => e.prof_id))];
@@ -109,7 +122,7 @@ export function useParentData() {
         id: v.id,
         recap_id: v.recap_id,
         eleve_id: v.eleve_id,
-        statut: v.statut as "en_attente_parent" | "valide",
+        statut: v.statut as "en_attente_parent" | "valide" | "conteste",
         recap_mensuel: recapMap.get(v.recap_id) ?? { id: v.recap_id, mois: 0, annee: 0, statut: "en_cours" },
       }));
 
@@ -153,28 +166,66 @@ export function useParentData() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user?.id]);
 
-  const payFacture = async (id: string) => {
-    const { error } = await supabase.from("factures").update({ statut: "payée" }).eq("id", id);
-    if (error) throw error;
-    setFactures((prev) => prev.map((f) => f.id === id ? { ...f, statut: "payée" } : f));
-  };
-
-  const validerRecap = async (validationId: string, _recapId: string) => {
-    // Le parent met la ligne à 'valide'. Le trigger SQL gère la suite.
-    console.log("[validerRecap] Tentative validation:", { validationId, _recapId });
-
-    const { data, error: valErr, status } = await (supabase
-      .from("recap_eleve_validation") as any)
+  const validerRecap = async (validationId: string, recapId: string) => {
+    // 1. Mettre cette validation à 'valide'
+    const { error: valErr } = await supabase
+      .from("recap_eleve_validation")
       .update({ statut: "valide" })
-      .eq("id", validationId)
-      .select();
-
-    console.log("[validerRecap] Résultat:", { data, error: valErr, status });
-
+      .eq("id", validationId);
     if (valErr) throw valErr;
 
+    // 2. Vérifier si TOUS les parents du recap ont validé
+    const { data: allRows, error: checkErr } = await supabase
+      .from("recap_eleve_validation")
+      .select("id, statut")
+      .eq("recap_id", recapId);
+    if (checkErr) throw checkErr;
+
+    const allValide = (allRows ?? []).every((r) =>
+      r.id === validationId ? true : r.statut === "valide"
+    );
+
+    if (allValide) {
+      await supabase
+        .from("recap_mensuel")
+        .update({ statut: "en_attente_paiement" })
+        .eq("id", recapId);
+    }
+
+    // 3. Mise à jour locale
     setValidations((prev) =>
       prev.map((v) => v.id === validationId ? { ...v, statut: "valide" } : v)
+    );
+  };
+
+  const contesterRecap = async (
+    validationId: string,
+    contestations: Array<{ cours_id: string; raison: string }>
+  ) => {
+    const { error } = await (supabase as any)
+      .from("recap_eleve_validation")
+      .update({ statut: "conteste" })
+      .eq("id", validationId);
+    if (error) throw error;
+
+    if (contestations.length > 0) {
+      const { error: ce } = await (supabase as any)
+        .from("contestation_cours")
+        .insert(contestations.map((c) => ({
+          validation_id: validationId,
+          cours_id: c.cours_id,
+          raison: c.raison,
+        })));
+      if (ce) console.warn("[contesterRecap] contestation_cours:", ce.message);
+
+      await supabase
+        .from("cours")
+        .update({ statut: "contesté" })
+        .in("id", contestations.map((c) => c.cours_id));
+    }
+
+    setValidations((prev) =>
+      prev.map((v) => v.id === validationId ? { ...v, statut: "conteste" as const } : v)
     );
   };
 
@@ -187,5 +238,5 @@ export function useParentData() {
   // Compat: expose `child` as first child
   const child = children.length > 0 ? children[0] : null;
 
-  return { child, children, cours, factures, validations, loading, error, reload: load, payFacture, validerRecap, ajouterCode, profile };
+  return { child, children, cours, factures, validations, loading, error, reload: load, validerRecap, contesterRecap, ajouterCode, profile };
 }

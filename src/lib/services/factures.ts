@@ -63,7 +63,3 @@ export async function getFacturesForParent(
 ): Promise<FactureWithLignes[]> {
   return getFactures(profId);
 }
-
-export async function payFacture(id: string): Promise<void> {
-  return updateFactureStatut(id, "payée");
-}

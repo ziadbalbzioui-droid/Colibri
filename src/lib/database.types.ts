@@ -1,6 +1,6 @@
-export type UserRole = "prof" | "parent";
+export type UserRole = "prof" | "parent" | "admin";
 export type EleveStatut = "actif" | "en attente" | "en pause" | "terminé";
-export type CoursStatut = "payé" | "en attente" | "planifié";
+export type CoursStatut = "déclaré" | "contesté" | "payé";
 export type FactureStatut = "payée" | "en attente";
 export type RecapStatut = "en_cours" | "en_attente_parent" | "en_attente_paiement" | "valide";
 
@@ -16,11 +16,6 @@ export interface Database {
         Row: Eleve;
         Insert: Omit<Eleve, "id" | "created_at">;
         Update: Partial<Omit<Eleve, "id" | "created_at" | "prof_id">>;
-      };
-      eleve_tags: {
-        Row: EleveTag;
-        Insert: Omit<EleveTag, "id">;
-        Update: never;
       };
       cours: {
         Row: Cours;
@@ -42,16 +37,40 @@ export interface Database {
         Insert: Omit<PapsAnnonce, "id" | "created_at">;
         Update: Partial<Omit<PapsAnnonce, "id" | "created_at" | "prof_id">>;
       };
+      paps_candidatures: {
+        Row: PapsCandidature;
+        Insert: Omit<PapsCandidature, "id" | "created_at">;
+        Update: never;
+      };
       parent_eleve: {
         Row: ParentEleve;
         Insert: Omit<ParentEleve, "id" | "created_at">;
         Update: never;
+      };
+      ecoles: {
+        Row: Ecole;
+        Insert: Omit<Ecole, "id" | "created_at">;
+        Update: Partial<Omit<Ecole, "id" | "created_at">>;
+      };
+      ecoles_demandes: {
+        Row: EcoleDemande;
+        Insert: Omit<EcoleDemande, "id" | "created_at">;
+        Update: Partial<Omit<EcoleDemande, "id" | "created_at">>;
       };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
     Enums: Record<string, never>;
   };
+}
+
+export interface Parrainage {
+  id: string;
+  parrain_id: string;
+  filleul_id: string;
+  prime_versee: boolean;
+  prime_versee_at: string | null;
+  created_at: string;
 }
 
 export interface Profile {
@@ -61,6 +80,8 @@ export interface Profile {
   nom: string;
   email: string;
   telephone?: string;
+  code_parrainage?: string;
+  parrain_id?: string;
   // prof-specific
   etablissement?: string;
   niveau_etudes?: string;
@@ -77,8 +98,9 @@ export interface Profile {
   mandat_accepted?: boolean;
   competence_accepted?: boolean;
   acceptances_at?: string;
-  stripe_account_id?: string;
-  stripe_onboarding_complete?: boolean;
+  paiement_onboarding?: boolean;
+  carte_identite_url?: string;
+  identite_statut?: "non_soumis" | "en_attente" | "verifie" | "rejete";
   // parent onboarding – état civil
   civilite?: "M." | "Mme";
   nom_naissance?: string;
@@ -109,13 +131,10 @@ export interface Eleve {
   statut: EleveStatut;
   solde: number;
   notes: string;
+  telephone_eleve?: string;
+  email_eleve?: string;
+  adresse_eleve?: string;
   created_at: string;
-}
-
-export interface EleveTag {
-  id: string;
-  eleve_id: string;
-  tag: string;
 }
 
 export interface Cours {
@@ -130,6 +149,7 @@ export interface Cours {
   montant: number;
   statut: CoursStatut;
   recap_id: string | null;
+  taux_brut_prof: number | null;
   created_at: string;
 }
 
@@ -157,7 +177,6 @@ export interface Facture {
   date_emission: string;
   statut: FactureStatut;
   montant_brut: number;
-  montant_net: number;
   created_at: string;
 }
 
@@ -168,6 +187,41 @@ export interface LigneFacture {
   matiere: string;
   heures: number;
   tarif_heure: number;
+}
+
+export interface PapsCandidature {
+  id: string;
+  annonce_id: string;
+  candidat_id: string;
+  message: string;
+  created_at: string;
+}
+
+export interface Ecole {
+  id: string;
+  nom: string;
+  ordre: number;
+  active: boolean;
+  categorie: string;
+  created_at: string;
+}
+
+export interface EcoleDemande {
+  id: string;
+  prof_id: string | null;
+  prenom_prof: string | null;
+  nom_prof: string | null;
+  email_prof: string | null;
+  nom_propose: string;
+  statut: "en_attente" | "approuve" | "refuse";
+  created_at: string;
+}
+
+export interface PapsCandidatureWithProfile extends PapsCandidature {
+  prenom: string;
+  nom: string;
+  email: string;
+  telephone?: string;
 }
 
 export interface PapsAnnonce {
