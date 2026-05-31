@@ -96,9 +96,8 @@ create table if not exists public.cours (
   duree         text not null,
   duree_heures  numeric(4,2) not null,
   montant       numeric(8,2) not null,
-  statut        text not null default 'déclaré'
-                check (statut in ('déclaré', 'contesté', 'payé', 'planifié', 'en attente')),
-  taux_brut_prof numeric(6,4),
+  statut        text not null default 'planifié'
+                check (statut in ('payé', 'en attente', 'planifié')),
   created_at    timestamptz not null default now()
 );
 
@@ -347,19 +346,6 @@ CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE AS $$
   SELECT EXISTS (SELECT 1 FROM public.admin_users WHERE id = auth.uid());
 $$;
-
--- ─── IDENTITÉ PROFS ──────────────────────────────────────────
--- Nullable : seuls les profs soumettent une pièce d'identité
-ALTER TABLE public.profiles
-  ADD COLUMN IF NOT EXISTS carte_identite_url text;
-
-ALTER TABLE public.profiles
-  ADD COLUMN IF NOT EXISTS identite_statut text
-  CHECK (identite_statut IN ('non_soumis', 'en_attente', 'verifie', 'rejete'));
-
--- Si la colonne existait déjà en NOT NULL, on la rend nullable
-ALTER TABLE public.profiles
-  ALTER COLUMN identite_statut DROP NOT NULL;
 
 -- ─── DÉNORMALISATION prof_id sur parent_eleve ────────────────
 ALTER TABLE public.parent_eleve

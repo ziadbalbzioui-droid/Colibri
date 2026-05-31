@@ -14,6 +14,48 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Authorization, Content-Type, apikey",
 };
 
+async function sha256(text: string): Promise<string> {
+  const data = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function verifyOTP(adminId: string, otpCode: string): Promise<void> {
+  const codeHash = await sha256(otpCode);
+  const now = new Date().toISOString();
+
+  const { data: otpRow, error } = await supabase
+    .from("dispatch_otp")
+    .select("id")
+    .eq("admin_id", adminId)
+    .eq("code_hash", codeHash)
+    .eq("used", false)
+    .gt("expires_at", now)
+    .maybeSingle();
+
+  if (error || !otpRow) {
+    throw Object.assign(new Error("Code invalide ou expiré. Vérifie ta boîte mail."), { code: "OTP_INVALID" });
+  }
+
+  await supabase.from("dispatch_otp").update({ used: true }).eq("id", otpRow.id);
+}
+
+// In-memory rate limiter: 1 appel / 60s par utilisateur admin
+const dispatchCooldowns = new Map<string, number>();
+const DISPATCH_COOLDOWN_MS = 60_000;
+
+function checkDispatchRateLimit(userId: string): { allowed: boolean; waitSeconds?: number } {
+  const now = Date.now();
+  const last = dispatchCooldowns.get(userId);
+  if (last && now - last < DISPATCH_COOLDOWN_MS) {
+    return { allowed: false, waitSeconds: Math.ceil((DISPATCH_COOLDOWN_MS - (now - last)) / 1000) };
+  }
+  dispatchCooldowns.set(userId, now);
+  return { allowed: true };
+}
+
 // Lit les tokens depuis la base et rafraîchit l'access_token
 async function getValidAccessToken(): Promise<string> {
   const { data, error } = await supabase
@@ -67,7 +109,7 @@ function qontoHeaders(accessToken: string, extra: Record<string, string> = {}): 
   };
 }
 
-async function assertAdmin(req: Request): Promise<void> {
+async function assertAdmin(req: Request): Promise<string> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) throw new Error("Non autorisé");
 
@@ -83,6 +125,7 @@ async function assertAdmin(req: Request): Promise<void> {
     .single();
 
   if (pe || profile?.role !== "admin") throw new Error("Accès refusé : rôle admin requis");
+  return user.id;
 }
 
 async function verifyPayee(accessToken: string, iban: string, name: string): Promise<string> {
@@ -320,10 +363,37 @@ Deno.serve(async (req) => {
   }
 
   try {
-    await assertAdmin(req);
+    const adminId = await assertAdmin(req);
+
+    const rl = checkDispatchRateLimit(adminId);
+    if (!rl.allowed) {
+      return new Response(
+        JSON.stringify({ error: `Trop de requêtes. Réessayez dans ${rl.waitSeconds}s.` }),
+        { status: 429, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+
     const body = req.headers.get("Content-Length") !== "0"
       ? await req.json().catch(() => ({}))
       : {};
+
+    const otpCode: string | undefined = body?.otp_code;
+    if (!otpCode) {
+      return new Response(
+        JSON.stringify({ error: "Code de vérification requis.", error_code: "OTP_MISSING" }),
+        { status: 401, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+
+    try {
+      await verifyOTP(adminId, otpCode);
+    } catch (e: any) {
+      return new Response(
+        JSON.stringify({ error: e.message, error_code: e.code ?? "OTP_INVALID" }),
+        { status: 401, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+
     const profIdFilter: string | undefined = body?.prof_id ?? undefined;
     const result = await dispatchPaymentsToTutors(profIdFilter);
     return new Response(JSON.stringify(result), {

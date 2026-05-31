@@ -10,6 +10,7 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import type { Profile, UserRole } from "./database.types";
+import { checkRateLimit, resetRateLimit } from "./rateLimiter";
 
 interface AuthContextValue {
   session: Session | null;
@@ -142,19 +143,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     nom: string,
     extra?: Partial<Profile>,
   ) => {
+    const key = `signup:${email.toLowerCase()}`;
+    const rl = checkRateLimit(key);
+    if (!rl.allowed) {
+      return { error: `Trop de tentatives. Réessayez dans ${Math.ceil((rl.waitSeconds ?? 60) / 60)} min.` };
+    }
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { role, prenom, nom, ...extra } },
     });
     if (error) return { error: error.message };
+    resetRateLimit(key);
     return { error: null };
   };
 
   const signIn = async (email: string, password: string) => {
+    const key = `signin:${email.toLowerCase()}`;
+    const rl = checkRateLimit(key);
+    if (!rl.allowed) {
+      return {
+        error: `Trop de tentatives. Réessayez dans ${Math.ceil((rl.waitSeconds ?? 60) / 60)} min.`,
+        role: null,
+        onboarding_complete: null,
+      };
+    }
+
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: error.message, role: null, onboarding_complete: null };
-    profileFetchedFor.current = data.user.id; 
+
+    resetRateLimit(key);
+    profileFetchedFor.current = data.user.id;
     const p = await fetchProfileFromDB(data.user.id);
     setProfile(p);
     return {

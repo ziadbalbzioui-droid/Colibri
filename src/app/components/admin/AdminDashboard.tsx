@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   GraduationCap, Users, UserCheck, BookOpen, AlertTriangle, Banknote, LogOut,
-  Search, ClipboardList, X, Check, Pencil, Loader2, Megaphone, Plus, Trash2, Copy, RotateCcw, Link2, CalendarDays, Percent, Receipt, Info, Landmark, ShieldCheck, ExternalLink,
+  Search, ClipboardList, X, Check, Pencil, Loader2, Megaphone, Plus, Trash2, Copy, RotateCcw, Link2, CalendarDays, Percent, Receipt, Info, Landmark, ShieldCheck, ExternalLink, Mail,
 } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../lib/auth";
@@ -12,8 +12,6 @@ import { CreateRecapModal } from "./CreateRecapModal";
 import { AdminLiaisons } from "./AdminLiaisons";
 import { AdminGrille } from "./AdminGrille";
 import { AdminCompta } from "./AdminCompta";
-import { ReauthPrompt } from "./ReauthPrompt";
-import { useReauth } from "../../hooks/useReauth";
 import { getTauxBrutProf, GrilleRow } from "../../../lib/hooks/useGrilleCommission";
 
 const SUPABASE_URL      = import.meta.env.VITE_SUPABASE_URL as string;
@@ -1448,6 +1446,10 @@ function AdminRecaps() {
     return s + c.montant * (c.taux_brut_prof ?? 1);
   }, 0);
 
+  const totalNet = (_r: any) => recapCours.reduce((s, c) => {
+    return s + c.montant * (c.taux_brut_prof ?? 1);
+  }, 0);
+
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
@@ -2406,9 +2408,11 @@ export function AdminDashboard() {
   const [confirmSingleProf, setConfirmSingleProf] = useState<ProfPaiement | null>(null);
   const [singleDispatchState, setSingleDispatchState] = useState<SingleDispatchState>({});
   const [singleDispatchErrors, setSingleDispatchErrors] = useState<SingleDispatchErrors>({});
-  const { isVerified, verifyPassword, resetVerified } = useReauth();
-  const [showOTP, setShowOTP] = useState(false);
-  const pendingDispatchRef = useRef<(() => void) | null>(null);
+  const [showEmailOTP, setShowEmailOTP] = useState(false);
+  const [emailOTPCode, setEmailOTPCode] = useState("");
+  const [emailOTPError, setEmailOTPError] = useState<string | null>(null);
+  const [emailOTPLoading, setEmailOTPLoading] = useState<"idle" | "sending" | "verifying">("idle");
+  const pendingProfIdRef = useRef<{ profId: string | undefined } | null>(null);
 
   useEffect(() => { loadPendingPayments(); }, [lastRefresh]);
 
@@ -2456,22 +2460,81 @@ export function AdminDashboard() {
     setProfs(Array.from(byProf.values())); setFetching(false);
   }
 
-  async function handleDispatch(profId?: string) {
+  async function triggerEmailOTP(profId?: string) {
     if (!session) return;
+    pendingProfIdRef.current = { profId };
+    setEmailOTPLoading("sending");
+    setEmailOTPCode("");
+    setEmailOTPError(null);
+
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/send-dispatch-otp`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        apikey: SUPABASE_ANON_KEY,
+        "Content-Type": "application/json",
+      },
+    });
+
+    setEmailOTPLoading("idle");
+
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setEmailOTPError(json.error ?? "Impossible d'envoyer le code. Réessaie.");
+      pendingProfIdRef.current = null;
+      return;
+    }
+
+    setShowEmailOTP(true);
+  }
+
+  async function confirmEmailOTP() {
+    const code = emailOTPCode.trim();
+    if (!code || !session || !pendingProfIdRef.current) return;
+
+    const profId = pendingProfIdRef.current.profId;
+    setEmailOTPLoading("verifying");
+    setEmailOTPError(null);
+
     if (profId) {
       setSingleDispatchState((s) => ({ ...s, [profId]: "loading" }));
     } else {
-      setDispatchState("loading"); setDispatchResult(null);
+      setDispatchState("loading");
+      setDispatchResult(null);
     }
+
     try {
-      const body = profId ? JSON.stringify({ prof_id: profId }) : "{}";
+      const bodyObj: Record<string, string> = { otp_code: code };
+      if (profId) bodyObj.prof_id = profId;
+
       const res = await fetch(`${SUPABASE_URL}/functions/v1/dispatch-payments`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-        body,
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          apikey: SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(bodyObj),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+
+      if (!res.ok) {
+        const isOTPError = json.error_code === "OTP_INVALID" || json.error_code === "OTP_MISSING";
+        if (isOTPError) {
+          setEmailOTPLoading("idle");
+          setEmailOTPError(json.error ?? "Code invalide ou expiré.");
+          if (profId) setSingleDispatchState((s) => ({ ...s, [profId]: "idle" }));
+          else { setDispatchState("idle"); setDispatchResult(null); }
+          return;
+        }
+        throw new Error(json.error ?? `HTTP ${res.status}`);
+      }
+
+      setEmailOTPLoading("idle");
+      setShowEmailOTP(false);
+      setEmailOTPCode("");
+      pendingProfIdRef.current = null;
+
       if (profId) {
         const hasError = json.errors?.length > 0;
         setSingleDispatchState((s) => ({ ...s, [profId]: hasError ? "error" : "done" }));
@@ -2481,15 +2544,21 @@ export function AdminDashboard() {
           setLastRefresh(new Date());
         }
       } else {
-        setDispatchResult(json); setDispatchState(json.errors?.length > 0 ? "error" : "success"); setLastRefresh(new Date());
+        setDispatchResult(json);
+        setDispatchState(json.errors?.length > 0 ? "error" : "success");
+        setLastRefresh(new Date());
       }
     } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setEmailOTPLoading("idle");
+      setShowEmailOTP(false);
+      setEmailOTPCode("");
+      pendingProfIdRef.current = null;
       if (profId) {
-        const msg = e instanceof Error ? e.message : String(e);
         setSingleDispatchState((s) => ({ ...s, [profId]: "error" }));
         setSingleDispatchErrors((s) => ({ ...s, [profId]: msg }));
       } else {
-        setDispatchResult({ success: [], errors: [{ prof_id: "global", error: e instanceof Error ? e.message : String(e) }] });
+        setDispatchResult({ success: [], errors: [{ prof_id: "global", error: msg }] });
         setDispatchState("error");
       }
     }
@@ -2657,10 +2726,11 @@ export function AdminDashboard() {
                     <button onClick={() => {
                       const p = confirmSingleProf!;
                       setConfirmSingleProf(null);
-                      const action = () => { handleDispatch(p.prof_id); resetVerified(); };
-                      if (isVerified) { action(); }
-                      else { pendingDispatchRef.current = action; setShowOTP(true); }
-                    }} className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">Confirmer</button>
+                      triggerEmailOTP(p.prof_id);
+                    }} disabled={emailOTPLoading === "sending"}
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                      {emailOTPLoading === "sending" ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Envoi du code…</> : "Confirmer"}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -2698,12 +2768,10 @@ export function AdminDashboard() {
                     </button>
                     <button onClick={() => {
                       setShowDispatchConfirm(false);
-                      const action = () => { handleDispatch(undefined); resetVerified(); };
-                      if (isVerified) { action(); }
-                      else { pendingDispatchRef.current = action; setShowOTP(true); }
-                    }}
-                      className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">
-                      Confirmer l'envoi
+                      triggerEmailOTP(undefined);
+                    }} disabled={emailOTPLoading === "sending"}
+                      className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                      {emailOTPLoading === "sending" ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Envoi du code…</> : "Confirmer l'envoi"}
                     </button>
                   </div>
                 </div>
@@ -2711,12 +2779,68 @@ export function AdminDashboard() {
             )}
           </div>
         )}
-        <ReauthPrompt
-          open={showOTP}
-          onClose={() => { setShowOTP(false); pendingDispatchRef.current = null; }}
-          onSuccess={() => { setShowOTP(false); pendingDispatchRef.current?.(); pendingDispatchRef.current = null; }}
-          verifyPassword={verifyPassword}
-        />
+        {showEmailOTP && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+                  <Mail className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">Vérification par email</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Un code à 6 chiffres a été envoyé à{" "}
+                    <span className="font-mono font-semibold text-slate-700">{session?.user?.email}</span>
+                  </p>
+                </div>
+              </div>
+              <input
+                autoFocus
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={emailOTPCode}
+                onChange={(e) => { setEmailOTPCode(e.target.value.replace(/\D/g, "")); setEmailOTPError(null); }}
+                onKeyDown={(e) => { if (e.key === "Enter" && emailOTPCode.length === 6) confirmEmailOTP(); }}
+                placeholder="000000"
+                className={`w-full text-center text-2xl font-mono tracking-[0.4em] border-2 rounded-xl py-3 px-4 outline-none transition-colors ${
+                  emailOTPError ? "border-red-400 focus:border-red-500" : "border-slate-200 focus:border-blue-500"
+                }`}
+              />
+              <p className={`text-xs mt-2 mb-4 text-center ${emailOTPError ? "text-red-600" : "text-transparent"}`}>
+                {emailOTPError ?? "ok"}
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => { setShowEmailOTP(false); setEmailOTPCode(""); setEmailOTPError(null); pendingProfIdRef.current = null; }}
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Annuler
+                </button>
+                <button
+                  onClick={confirmEmailOTP}
+                  disabled={emailOTPCode.length !== 6 || emailOTPLoading === "verifying"}
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {emailOTPLoading === "verifying"
+                    ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Vérification…</>
+                    : "Valider le code"}
+                </button>
+              </div>
+              <div className="mt-4 text-center">
+                <p className="text-xs text-slate-400 mb-1.5">Tu n'as pas reçu le code ?</p>
+                <button
+                  onClick={() => triggerEmailOTP(pendingProfIdRef.current?.profId)}
+                  disabled={emailOTPLoading === "sending"}
+                  className="text-xs text-blue-600 hover:text-blue-700 font-semibold disabled:opacity-50 transition-colors"
+                >
+                  {emailOTPLoading === "sending" ? "Envoi en cours…" : "Renvoyer un code"}
+                </button>
+                <p className="text-xs text-slate-300 mt-2">Code valide 10 min · Vérifie aussi les spams</p>
+              </div>
+            </div>
+          </div>
+        )}
         {section === "echeancier"    && <AdminEcheancier />}
         {section === "profs"         && <AdminProfs />}
         {section === "parents"       && <AdminParents />}

@@ -41,3 +41,7 @@ Thumbs.db
 *.swp
 *.swo
 dist/
+
+# Supabase
+supabase/migrations/
+supabase/.temp/
